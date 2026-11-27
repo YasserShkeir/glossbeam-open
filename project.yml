@@ -35,7 +35,6 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
-        GlossbeamSiteURL: https://www.glossbeam.com
         LSApplicationCategoryType: public.app-category.productivity
         CFBundleLocalizations: [en, ar, fr, es, de]
         CFBundleDevelopmentRegion: en
@@ -43,8 +42,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.glossbeam.open
-        MARKETING_VERSION: "0.1.8"
-        CURRENT_PROJECT_VERSION: "9"
+        MARKETING_VERSION: "0.1.9"
+        CURRENT_PROJECT_VERSION: "10"
         PRODUCT_NAME: Glossbeam
         ENABLE_HARDENED_RUNTIME: YES
         COMBINE_HIDPI_IMAGES: YES

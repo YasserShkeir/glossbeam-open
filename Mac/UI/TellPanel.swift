@@ -92,7 +92,7 @@ struct TellView: View {
                     .foregroundStyle(MacTheme.markerInk)
                     .frame(width: 30, height: 30)
                     .background(MacTheme.marker, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                TextField("Tell Glossbeam what you are working on, or ask it anything", text: $text)
+                TextField("Ask, or tell Glossbeam what you're working on…", text: $text)
                     .textFieldStyle(.plain)
                     .font(.system(size: 16))
                     .focused($focused)

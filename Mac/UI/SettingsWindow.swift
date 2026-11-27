@@ -2,14 +2,14 @@ import AppKit
 import SwiftUI
 
 enum SettingsTab: String, CaseIterable, Identifiable {
-    case modes, answers, display, memory, capture, apps, companion, general
+    case modes, answers, display, memory, capture, apps, general
 
     var id: String { rawValue }
 
     /// The tabs on show, in order. What is read and where (once "Capture" and "Apps") is one tab, "Reading";
     /// the companion's tab appears where a phone can be linked, or while it is the one open.
     static func shown(companion: Bool, selected: SettingsTab) -> [SettingsTab] {
-        [.answers, .capture, .display, .memory, .modes] + (companion || selected == .companion ? [.companion] : []) + [.general]
+        [.answers, .capture, .display, .memory, .modes, .general]
     }
 
     var title: String {
@@ -20,7 +20,6 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .memory: return L("Memory")
         case .capture: return L("Reading")
         case .apps: return L("Apps")
-        case .companion: return L("Companion")
         case .general: return L("General")
         }
     }
@@ -33,7 +32,6 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .memory: return "point.3.connected.trianglepath.dotted"
         case .capture: return "highlighter"
         case .apps: return "square.grid.2x2"
-        case .companion: return "ipad.and.iphone"
         case .general: return "gearshape"
         }
     }
@@ -44,7 +42,7 @@ final class SettingsState: ObservableObject {
     @Published var tab: SettingsTab = .answers
 }
 
-/// The settings window: six tabs (seven with the companion), one or two screenfuls each.
+/// The settings window: six tabs, one or two screenfuls each (seven where an iPhone or iPad can be linked).
 @MainActor
 final class SettingsWindowController {
     static let shared = SettingsWindowController()
@@ -92,13 +90,12 @@ struct SettingsView: View {
                     switch state.tab {
                     case .modes: ModesTab(model: model)
                     case .answers: AnswersTab(model: model)
-                    case .display: DisplayTab(model: model, openCompanion: { state.tab = .companion })
+                    case .display: DisplayTab(model: model)
                     case .memory: MemoryTab(model: model)
                     // "Reading": when a selection is sent, then where it is read. `.apps` still opens here, for anything that names it.
                     case .capture, .apps:
                         CaptureTab(model: model)
                         AppsTab(model: model)
-                    case .companion: CompanionTab(model: model)
                     case .general: GeneralTab(model: model)
                     }
                 }
@@ -351,7 +348,7 @@ private struct AnswersTab: View {
 
     var body: some View {
         SettingsGroup("Where answers come from") {
-            Row("Answer with", symbol: "sparkles") {
+            Row("Answer with", symbol: "sparkles", hintText: L("Answers come from \(model.engineKind.provider.fullName).")) {
                 Picker("", selection: $model.engineKind) {
                     ForEach(AppModel.EngineKind.available) { Text($0.title).tag($0) }
                 }
@@ -373,7 +370,6 @@ private struct AnswersTab: View {
                             Button("Remove") { model.setAPIKey("") }
                         }
                     }
-                    Link("Setup help", destination: URL(string: "https://www.glossbeam.com/support")!)
                     Text(model.hasAPIKey ? "Stored in your Mac's Keychain. Your text goes straight to Anthropic."
                                          : "Create a key at platform.claude.com. It stays in your Mac's Keychain, and your text goes straight to Anthropic.")
                         .font(.system(size: 11.5))
@@ -449,7 +445,7 @@ private struct AnswersTab: View {
                     Switch(isOn: $model.fastMode)
                 }
             }
-            Row("Style", symbol: "textformat", hintText: model.style.blurb) {
+            Row("Answer style", symbol: "textformat", hintText: model.style.blurb) {
                 Picker("", selection: $model.style) {
                     ForEach(AnswerStyle.allCases) { Text($0.title).tag($0) }
                 }
@@ -573,10 +569,14 @@ private struct ModeCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             if isCurrent {
-                Label("In use", systemImage: "checkmark")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(MacTheme.marker)
-                    .padding(.top, 6)
+                // Ink for the words, so they read on the pale card; the yellow stays on the check alone.
+                Label {
+                    Text("In use").foregroundStyle(.primary)
+                } icon: {
+                    Image(systemName: "checkmark").foregroundStyle(MacTheme.marker)
+                }
+                .font(.system(size: 12, weight: .semibold))
+                .padding(.top, 6)
             } else {
                 Button("Use") { model.apply(preset) }
                     .padding(.top, 2)
@@ -616,29 +616,6 @@ private func artBar(_ width: CGFloat, _ color: Color, height: CGFloat = 6) -> so
     RoundedRectangle(cornerRadius: height / 2).fill(color).frame(width: width, height: height)
 }
 
-/// Text with one line marked and the answer card open under it.
-private struct BalloonArt: View {
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            VStack(alignment: .leading, spacing: 7) {
-                artBar(124, .primary.opacity(0.18))
-                artBar(96, MacTheme.marker.opacity(0.8))
-                artBar(112, .primary.opacity(0.18))
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                artBar(52, .primary.opacity(0.6), height: 4)
-                artBar(66, .primary.opacity(0.28), height: 3)
-                artBar(46, .primary.opacity(0.28), height: 3)
-            }
-            .padding(8)
-            .background(Color(nsColor: .windowBackgroundColor), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Color.primary.opacity(0.28)))
-            .shadow(color: .black.opacity(0.2), radius: 4, y: 2)
-            .offset(x: 16, y: 25)
-        }
-        .frame(width: 130, height: 64, alignment: .topLeading)
-    }
-}
 
 /// What you see beside what a screen share gets. With the setting on, the balloon is missing
 /// from the second screen. It plays as a short loop: the line is marked, the answer opens.
@@ -739,86 +716,11 @@ private struct ShareNote: View {
     }
 }
 
-/// A Mac with one line marked and nothing else on its screen, and the answer on a device beside it.
-private struct CompanionArt: View {
-    var body: some View {
-        HStack(alignment: .bottom, spacing: 12) {
-            VStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 6) {
-                    artBar(68, .primary.opacity(0.18))
-                    artBar(54, MacTheme.marker.opacity(0.8))
-                    artBar(62, .primary.opacity(0.18))
-                }
-                .padding(9)
-                .frame(width: 92, height: 54, alignment: .topLeading)
-                .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Color.primary.opacity(0.4), lineWidth: 1.2))
-                RoundedRectangle(cornerRadius: 2).fill(Color.primary.opacity(0.4)).frame(width: 108, height: 4)
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                artBar(24, .primary.opacity(0.6), height: 4)
-                artBar(28, .primary.opacity(0.28), height: 3)
-                artBar(20, .primary.opacity(0.28), height: 3)
-                artBar(26, .primary.opacity(0.28), height: 3)
-            }
-            .frame(width: 42, height: 66)
-            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(MacTheme.marker.opacity(0.9), lineWidth: 1.5))
-        }
-    }
-}
-
-/// One of the two places an answer can appear, as a card to pick.
-private struct PlaceCard<Art: View>: View {
-    let title: LocalizedStringKey
-    let text: LocalizedStringKey
-    let selected: Bool
-    let action: () -> Void
-    let art: Art
-
-    init(title: LocalizedStringKey, text: LocalizedStringKey, selected: Bool, action: @escaping () -> Void, @ViewBuilder art: () -> Art) {
-        self.title = title
-        self.text = text
-        self.selected = selected
-        self.action = action
-        self.art = art()
-    }
-
-    var body: some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: 10) {
-                art
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 96)
-                    .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                HStack(spacing: 6) {
-                    Image(systemName: selected ? "largecircle.fill.circle" : "circle")
-                        .foregroundStyle(selected ? MacTheme.marker : Color.secondary)
-                    Text(title).font(.system(size: 13, weight: .semibold))
-                }
-                Text(text)
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(12)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(selected ? MacTheme.marker.opacity(0.1) : Color.primary.opacity(0.045),
-                        in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(selected ? MacTheme.marker.opacity(0.85) : Color.primary.opacity(0.07), lineWidth: selected ? 1.5 : 1))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-}
 
 private struct DisplayTab: View {
     @ObservedObject var model: AppModel
-    @ObservedObject private var link = AppModel.shared.link
-    var openCompanion: () -> Void
 
     private var hidingPlanHint: LocalizedStringKey? {
-        guard !model.captureHidingAllowed else { return nil }
         return nil
     }
 
@@ -844,24 +746,10 @@ private struct DisplayTab: View {
                 }
             }
             Row("Leave answers out of screen sharing", symbol: "eye.slash", hint: hidingPlanHint) {
-                // Without a plan that includes it the switch cannot be turned on, and the plans are one click away.
                 Switch(isOn: hidingChoice)
                     // It can always be turned off.
                     .disabled(!model.captureHidingAllowed && !model.hideFromCapture)
             }
-        }
-        if model.pausedForHiding {
-            // The plan ended, or was never there: say so here, and never by showing a balloon in a share.
-            HStack(spacing: 8) {
-                Image(systemName: "pause.circle.fill").foregroundStyle(.orange)
-                Text("Answers are paused. They are set to stay out of screen sharing, and this Mac is not on a plan that includes it.")
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 8)
-                Button("Show them in screen shares too") { model.hideFromCapture = false }
-            }
-            .font(.system(size: 11.5))
-            .padding(.horizontal, 2)
         }
 
         SettingsGroup("The answer", footnote: model.answersOnMac
@@ -880,7 +768,7 @@ private struct DisplayTab: View {
                 }
             } else {
                 // Still in its place, switched off and saying why, so nobody hunts for a setting that went missing.
-                Row("Animated explanations", symbol: "play.rectangle", hint: "Only Claude draws animations. To use them, choose a Claude option under Answers.") {
+                Row("Animated explanations", symbol: "play.rectangle", hint: "Only Claude draws animations. To use them, choose My Anthropic API key under Answers.") {
                     Switch(isOn: .constant(false))
                         .disabled(true)
                         .opacity(0.5)
@@ -906,9 +794,7 @@ private struct DisplayTab: View {
                     .fixedSize()
                 }
             }
-            Row("Scroll the answer from the keyboard", symbol: "arrow.up.arrow.down",
-                hintText: model.scrollKeys.label.map { L("\($0)↓ and \($0)↑ scroll the answer on the iPhone or iPad and in the balloon; hold to keep going. \($0)← and \($0)→ move to the answer before or after on the device.") }
-                    ?? L("No keys scroll the answer.")) {
+            Row("Scroll the answer from the keyboard", symbol: "arrow.up.arrow.down", hintText: scrollHint) {
                 Picker("", selection: $model.scrollKeys) {
                     ForEach(AppModel.ScrollKeys.allCases) { Text($0.title).tag($0) }
                 }
@@ -919,26 +805,12 @@ private struct DisplayTab: View {
 
     }
 
-    private var names: String { link.peers.map(\.name).joined(separator: ", ") }
-
-    private var status: String {
-        switch (model.showOnMac, link.peers.isEmpty) {
-        case (true, true): return L("Glossbeam can also show answers on an iPhone or iPad beside your keyboard.")
-        case (true, false): return L("Also showing on \(names).")
-        case (false, false): return L("Answers appear on \(names).")
-        case (false, true): return L("No device is linked right now. Answers are saved to History and appear on the companion when it opens.")
-        }
+    /// What the scroll keys do. ← and → only mean something on a linked iPhone or iPad.
+    private var scrollHint: String {
+        guard let keys = model.scrollKeys.label else { return L("No keys scroll the answer.") }
+        return L("\(keys)↓ and \(keys)↑ scroll the answer in the balloon; hold to keep going.")
     }
 
-    private var statusSymbol: String {
-        if !link.peers.isEmpty { return "checkmark.circle.fill" }
-        return model.showOnMac ? "ipad.and.iphone" : "exclamationmark.triangle.fill"
-    }
-
-    private var statusColor: Color {
-        if !link.peers.isEmpty { return .green }
-        return model.showOnMac ? .secondary : .orange
-    }
 }
 
 // MARK: Memory
@@ -950,15 +822,14 @@ private struct MemoryTab: View {
     @State private var confirmClear = false
 
     var body: some View {
-        SettingsGroup("Memory", footnote: "Turning this off stops related history and topics from being added to new requests. The current chat and your standing instructions can still be sent to Claude.") {
-            Row("Connect new answers to what I marked before", symbol: "link",
+        SettingsGroup("Memory", footnote: "Turning this off stops related history and topics from being added to new requests. The current chat and your standing instructions can still be sent to \(model.engineKind.provider.name).") {
+            Row("Connect new answers to what I selected before", symbol: "link",
                 hintText: L("\(model.engineKind.provider.name) may receive excerpts from up to three earlier selections, their source app names and answer summaries, and topic names from your history.")) {
                 Switch(isOn: $model.useMemory)
             }
         }
 
-        SettingsGroup("What you have told Glossbeam",
-                      footnote: "Type to Glossbeam to say what you are working on and how you want answers: \"I'm solving practice problems. Give me the solution in Python with comments.\". It keeps to that for everything you mark until you tell it otherwise (\"use Java instead\", \"I'm done with that\"). Type with ⌃⌥T, in the menu bar, or in the ask box on your iPhone or iPad. Text you mark can never add a note.") {
+        SettingsGroup("What you have told Glossbeam", footnote: toldFootnote) {
             if model.standingNotes.isEmpty {
                 Row("Nothing yet") {
                     Button("Tell Glossbeam…") { TellPanel.shared.show() }
@@ -987,13 +858,13 @@ private struct MemoryTab: View {
         }
 
         SettingsGroup("History") {
-            Row("History", symbol: "clock.arrow.circlepath", hint: "\(store.cards.count.formatted()) answers under \(memory.topics.count.formatted()) topics") {
+            Row("History", symbol: "clock.arrow.circlepath", hint: "Answers: \(store.cards.count.formatted()) · Topics: \(memory.topics.count.formatted())") {
                 Button("Open history") { LibraryWindowController.shared.show() }
                     .disabled(!model.answersOnMac)
             }
             if !model.unfiledCards.isEmpty || model.filingOlder {
                 Row("File older answers", symbol: "tray.full",
-                    hintText: model.filingNote ?? L("\(model.unfiledCards.count.formatted()) answers have no topics yet. Choosing File them sends \(model.engineKind.provider.name) excerpts and answer summaries from up to 30 earlier answers per request.")) {
+                    hintText: model.filingNote ?? L("Answers with no topics yet: \(model.unfiledCards.count.formatted()). File them sends \(model.engineKind.provider.name) excerpts and answer summaries from up to 30 earlier answers per request.")) {
                     if model.filingOlder {
                         ProgressView().controlSize(.small)
                     } else {
@@ -1001,13 +872,22 @@ private struct MemoryTab: View {
                     }
                 }
             }
-            Row("Clear history", symbol: "trash", hint: "Clears this Mac and deletes matching answers on connected companions. Use Clear all in History on each iPhone or iPad to remove any remaining answers, including those kept offline.") {
+            Row("Clear history", symbol: "trash", hint: clearHint) {
                 Button("Clear…") { confirmClear = true }
                     .confirmationDialog("Clear all history?", isPresented: $confirmClear) {
                         Button("Clear history", role: .destructive) { model.clearHistory() }
                     }
             }
         }
+    }
+
+    /// The ask box on a phone is one more place to type, where a phone can be linked.
+    private var toldFootnote: LocalizedStringKey {
+        return "Type to Glossbeam to say what you are working on and how you want answers: \"I'm solving practice problems. Give me the solution in Python with comments.\" It keeps to that for everything you select until you tell it otherwise (\"use Java instead\", \"I'm done with that\"). Type with ⌃⌥T or in the menu bar. Text you select can never add a note."
+    }
+
+    private var clearHint: LocalizedStringKey {
+        return "Deletes every answer kept on this Mac."
     }
 }
 
@@ -1048,12 +928,17 @@ private struct CaptureTab: View {
     @ViewBuilder private var chats: some View {
         SettingsGroup("Chats") {
             Row("Start a new chat for every selection", symbol: "bubble.left.and.bubble.right",
-                hint: model.chatPerSelection
-                    ? "Each selection gets a chat of its own. Turn this off to keep selections in one chat, so each answer can build on the last."
-                    : "Selections continue one chat. ⌃⌥N starts a new one; so does New chat in the menu bar or on the iPhone or iPad. A chat also closes by itself after \(AppModel.maxChatTurns) answers.") {
+                hint: chatsHint) {
                 Switch(isOn: $model.chatPerSelection)
             }
         }
+    }
+
+    private var chatsHint: LocalizedStringKey {
+        if model.chatPerSelection {
+            return "Each selection gets a chat of its own. Turn this off to keep selections in one chat, so each answer can build on the last."
+        }
+        return "Selections continue one chat. ⌃⌥N starts a new one; so does New chat in the menu bar. A chat also closes by itself after \(AppModel.maxChatTurns) answers."
     }
 
     @ViewBuilder private var strays: some View {
@@ -1110,118 +995,20 @@ private struct AppsTab: View {
         }
 
         SettingsGroup("Apps that hide their selection") {
-            Row("Use Copy when an app hides its selection", symbol: "doc.on.clipboard",
-                hint: model.mayPressCopy
-                    ? "Some apps do not report what is selected. Glossbeam then presses the app's own Copy and puts your clipboard back. Clipboard managers may record it."
-                    : "Off while answers go only to your iPhone or iPad, as in Silent and Presenting. Glossbeam never presses Copy there, so an app that hides its selection is not read.") {
+            Row("Use Copy when an app hides its selection", symbol: "doc.on.clipboard", hint: copyHint) {
                 Switch(isOn: model.mayPressCopy ? $model.clipboardFallback : .constant(false))
                     .disabled(!model.mayPressCopy)
             }
         }
     }
+
+    private var copyHint: LocalizedStringKey {
+        return "Some apps do not report what is selected. Glossbeam then presses the app's own Copy and puts your clipboard back. Clipboard managers may record it."
+    }
 }
 
 // MARK: Companion
 
-private struct CompanionTab: View {
-    @ObservedObject var model: AppModel
-    @ObservedObject private var link = AppModel.shared.link
-    @State private var confirmReset = false
-    @State private var copied = false
-
-
-    var body: some View {
-        if model.companionAllowed {
-            linking
-        } else {
-        }
-        uses
-    }
-
-    @ViewBuilder private var linking: some View {
-        SettingsGroup("Link an iPhone or iPad", footnote: "The Mac and the device talk directly over your network; nothing passes through a server. The code is the key to the link, so share it only with your own devices.") {
-            HStack(alignment: .top, spacing: 22) {
-                if let image = QRCode.image(for: model.invite.url.absoluteString, side: 150) {
-                    Image(nsImage: image)
-                        .interpolation(.none)
-                        .resizable()
-                        .frame(width: 150, height: 150)
-                        .padding(10)
-                        .background(.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                }
-                VStack(alignment: .leading, spacing: 9) {
-                    step(1, "Install Glossbeam on the iPhone or iPad.")
-                    step(2, "Open it and scan this code, or type the code in.")
-                    step(3, "Keep it open beside your keyboard, on the same Wi-Fi network as this Mac.")
-                    Button {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(GlossLink.display(model.pairingCode), forType: .string)
-                        copied = true
-                    } label: {
-                        HStack(spacing: 8) {
-                            Text(GlossLink.display(model.pairingCode))
-                                .font(.system(size: 12.5, weight: .medium, design: .monospaced))
-                            Image(systemName: copied ? "checkmark" : "doc.on.doc").font(.system(size: 11))
-                        }
-                    }
-                    .padding(.top, 2)
-                    HStack(spacing: 10) {
-                        Label(link.peers.isEmpty ? "No device linked" : "Linked: \(link.peers.map(\.name).joined(separator: ", "))",
-                              systemImage: link.peers.isEmpty ? "ipad.and.iphone.slash" : "checkmark.circle.fill")
-                            .font(.system(size: 12))
-                            .foregroundStyle(link.peers.isEmpty ? Color.secondary : Color.green)
-                            .lineLimit(1)
-                        Spacer(minLength: 0)
-                        Button("New code…") { confirmReset = true }
-                            .controlSize(.small)
-                            .confirmationDialog("Make a new pairing code?", isPresented: $confirmReset) {
-                                Button("Make a new code", role: .destructive) {
-                                    model.resetPairing()
-                                    copied = false
-                                }
-                            } message: {
-                                Text("Devices paired with the current code stop working until they scan the new one.")
-                            }
-                    }
-                }
-            }
-        }
-
-    }
-
-    @ViewBuilder private var uses: some View {
-        SettingsGroup("What the companion is for") {
-            Row("A second screen for answers", symbol: "rectangle.on.rectangle",
-                hint: "Every answer appears on the device as you select, with code, tables and animations, and stays there in a history you can scroll.") {
-                EmptyView()
-            }
-            Row("Companion only: no balloon on this Mac", symbol: "eye.slash",
-                hint: "Nothing opens on the Mac, so its screen stays clear while you work in full screen, present or share your screen.") {
-                Toggle("", isOn: Binding(get: { !model.answersOnMac }, set: { model.showOnMac = !$0 }))
-                    .toggleStyle(.switch).labelsHidden()
-                    // Without the plan it cannot be turned on, but it can always be turned off.
-                    .disabled(!model.companionAllowed && model.showOnMac)
-            }
-            Row("Ask and steer from the device", symbol: "hand.tap",
-                hintText: L("Ask a follow-up, get a simpler version or a translation, type a question of your own, pause capturing or switch the balloon, without touching the Mac.") + " "
-                    + (model.scrollKeys.label.map { L("From the Mac, \($0) with the arrow keys scrolls the device.") } ?? L("From the Mac, arrow keys can scroll the device (Display tab)."))) {
-                EmptyView()
-            }
-        }
-    }
-
-    private func step(_ number: Int, _ text: LocalizedStringKey) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text("\(number)")
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(.secondary)
-                .frame(width: 12, alignment: .leading)
-            Text(text)
-                .font(.system(size: 12.5))
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-}
 
 // MARK: General
 
@@ -1230,7 +1017,7 @@ private struct GeneralTab: View {
 
     var body: some View {
         SettingsGroup("Glossbeam") {
-            Row("Capturing", symbol: "power", hint: "The same switch as in the menu bar. ⌃⌥⇧G flips it from anywhere.") {
+            Row("Glossbeam on", symbol: "power", hint: "The same switch as at the top of the menu. ⌃⌥⇧G turns Glossbeam on or off from anywhere.") {
                 Switch(isOn: $model.capturing)
             }
             Row("Open at login", symbol: "arrow.up.forward.app") {
@@ -1249,7 +1036,7 @@ private struct GeneralTab: View {
             Row("Show Glossbeam in the menu bar", symbol: "menubar.rectangle",
                 hint: model.showMenuBarIcon
                     ? "Turn this off to hide the icon. Glossbeam keeps working without it."
-                    : "The icon is hidden and Glossbeam is still working. To get back to this window, open Glossbeam again from Spotlight or the Applications folder. ⌃⌥⇧G still switches capturing on and off.") {
+                    : "The icon is hidden and Glossbeam is still working. To get back to this window, open Glossbeam again from Spotlight or the Applications folder. ⌃⌥⇧G still turns Glossbeam on and off.") {
                 Switch(isOn: $model.showMenuBarIcon)
             }
             Row("Accessibility access", symbol: "accessibility",
@@ -1258,10 +1045,7 @@ private struct GeneralTab: View {
                 if model.accessibilityGranted {
                     Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
                 } else {
-                    Button("Grant access") {
-                        Accessibility.request()
-                        Accessibility.openSettings()
-                    }
+                    Button("Grant access") { Accessibility.ask() }
                 }
             }
         }
@@ -1273,7 +1057,8 @@ private struct GeneralTab: View {
         }
 
         VStack(alignment: .leading, spacing: 4) {
-            Text("Glossbeam \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
+            // The same name as the official app, so the edition is said here, where people look when they write in.
+            Text("Glossbeam \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""), open edition")
             Text(shortcuts)
         }
         .font(.system(size: 11.5))
@@ -1282,8 +1067,10 @@ private struct GeneralTab: View {
 
     /// Every shortcut that is switched on, on one line.
     private var shortcuts: String {
-        var parts = [L("⌃⌥G send"), L("⌃⌥⇧G capturing on or off"), L("⌃⌥M next mode"), L("⌃⌥T tell Glossbeam")]
-        if let keys = model.scrollKeys.label { parts.append(L("\(keys)↑↓ scroll, \(keys)←→ other answers")) }
+        var parts = [L("⌃⌥G send"), L("⌃⌥⇧G Glossbeam on or off"), L("⌃⌥M next mode"), L("⌃⌥T tell Glossbeam")]
+        if let keys = model.scrollKeys.label {
+            parts.append(L("\(keys)↑↓ scroll"))
+        }
         if !model.chatPerSelection { parts.append(L("⌃⌥N new chat")) }
         if model.answersOnMac { parts.append(L("⌃⌥B show or hide the answer")) }
         return parts.joined(separator: "   ·   ")

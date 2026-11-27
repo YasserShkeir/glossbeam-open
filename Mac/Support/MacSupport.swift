@@ -1,7 +1,5 @@
 import AppKit
 import ApplicationServices
-import CoreImage
-import CoreImage.CIFilterBuiltins
 import Darwin
 import ServiceManagement
 import SwiftUI
@@ -21,48 +19,7 @@ extension View {
     }
 }
 
-enum LocalAddress {
-    /// The Mac's IPv4 address on Wi-Fi or Ethernet, as a hint for phones that
-    /// cannot find it through Bonjour.
-    static func current() -> String? {
-        var addresses: UnsafeMutablePointer<ifaddrs>?
-        guard getifaddrs(&addresses) == 0, let first = addresses else { return nil }
-        defer { freeifaddrs(addresses) }
-
-        var best: String?
-        for pointer in sequence(first: first, next: { $0.pointee.ifa_next }) {
-            let interface = pointer.pointee
-            guard let address = interface.ifa_addr, address.pointee.sa_family == UInt8(AF_INET) else { continue }
-            let flags = Int32(interface.ifa_flags)
-            guard flags & IFF_UP != 0, flags & IFF_LOOPBACK == 0 else { continue }
-            let name = String(cString: interface.ifa_name)
-            guard name.hasPrefix("en") else { continue }
-
-            var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
-            guard getnameinfo(address, socklen_t(address.pointee.sa_len), &host, socklen_t(host.count),
-                              nil, 0, NI_NUMERICHOST) == 0 else { continue }
-            let text = String(cString: host)
-            if name == "en0" { return text }
-            best = best ?? text
-        }
-        return best
-    }
-}
-
-enum QRCode {
-    static func image(for text: String, side: CGFloat) -> NSImage? {
-        let filter = CIFilter.qrCodeGenerator()
-        filter.message = Data(text.utf8)
-        filter.correctionLevel = "M"
-        guard let output = filter.outputImage else { return nil }
-        let scale = max(1, floor(side * 2 / output.extent.width))
-        let scaled = output.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-        let representation = NSCIImageRep(ciImage: scaled)
-        let image = NSImage(size: NSSize(width: side, height: side))
-        image.addRepresentation(representation)
-        return image
-    }
-}
+// The pairing code and the address shown to an iPhone or iPad. The open edition links none.
 
 /// How text reaches Glossbeam. The download reads the selection in other apps
 /// through Accessibility. The Mac App Store edition runs in the App Sandbox,
@@ -84,6 +41,18 @@ enum Accessibility {
     static func openSettings() {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
             NSWorkspace.shared.open(url)
+        }
+    }
+
+    /// The "Grant access" button: the system's own request the first time (it also puts Glossbeam
+    /// in the list), then straight to the list. One window at a time, never both.
+    static func ask() {
+        let asked = "accessibilityAsked"
+        if UserDefaults.standard.bool(forKey: asked) {
+            openSettings()
+        } else {
+            UserDefaults.standard.set(true, forKey: asked)
+            request()
         }
     }
 }

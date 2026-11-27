@@ -10,7 +10,6 @@ enum MacTheme {
 /// Everything else lives in the settings and history windows.
 struct MenuView: View {
     @ObservedObject private var model = AppModel.shared
-    @ObservedObject private var link = AppModel.shared.link
     @ObservedObject private var store = AppModel.shared.store
     @State private var telling = ""
 
@@ -24,69 +23,17 @@ struct MenuView: View {
             VStack(spacing: 8) {
                 if CaptureRoute.readsSelections, !model.accessibilityGranted {
                     Notice(symbol: "hand.raised.fill",
-                           text: L("Glossbeam needs Accessibility access to read the text you select."),
+                           text: L("Glossbeam needs Accessibility access to read the text you select. In the list that opens, turn on Glossbeam."),
                            action: "Grant access") {
-                        Accessibility.request()
-                        Accessibility.openSettings()
+                        Accessibility.ask()
                     }
                 }
-                if let problem = model.engineProblem {
+                if model.needsSetup {
+                    OpenGetStarted(model: model)
+                } else if let problem = model.engineProblem {
                     Notice(symbol: "key.fill", text: problem, action: "Settings") {
                         SettingsWindowController.shared.show(tab: .answers)
                     }
-                }
-                if let problem = link.problem {
-                    Notice(symbol: "wifi.exclamationmark", text: problem, action: nil) {}
-                }
-                if model.pausedForHiding {
-                    // No plan that leaves answers out of a share: nothing is read or shown, so do not say that it is.
-                    // Settings has both ways on: the plans, and showing answers in a share after all.
-                    Notice(symbol: "pause.circle",
-                           text: L("Answers are paused. They are set to stay out of screen sharing, and this Mac is not on a plan that includes it."),
-                           action: "Settings") {
-                        SettingsWindowController.shared.show(tab: .display)
-                    }
-                } else if !link.peers.isEmpty {
-                    HStack(spacing: 8) {
-                        Image(systemName: "ipad.and.iphone").foregroundStyle(.green)
-                        Text(model.showOnMac ? "Also showing on \(link.peers.map(\.name).joined(separator: ", "))" : "Showing on \(link.peers.map(\.name).joined(separator: ", "))")
-                            .font(.system(size: 11.5))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                        Spacer()
-                    }
-                    .padding(.horizontal, 6)
-                } else if model.pausedForCompanion {
-                    // No plan for the companion: nothing is saved or sent, so do not say that it is.
-                    Notice(symbol: "pause.circle",
-                           text: L("Answers are paused. They are set to appear on an iPhone or iPad, and this edition doesn't link one."),
-                           action: "Show them on this Mac") {
-                        model.showOnMac = true
-                    }
-                } else if !model.showOnMac {
-                    Notice(symbol: "ipad.and.iphone",
-                           text: L("Companion mode is on, but no iPhone or iPad is linked. Answers are saved to History until one connects."),
-                           action: "Link one") {
-                        SettingsWindowController.shared.show(tab: .companion)
-                    }
-                } else if model.companionAllowed {
-                    // Says the companion exists, to people whose plan includes it and who have never opened Settings.
-                    Button {
-                        SettingsWindowController.shared.show(tab: .companion)
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "ipad.and.iphone")
-                            Text("Read answers on an iPhone or iPad too")
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold))
-                        }
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 6)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .help("Link the Glossbeam companion app")
                 }
             }
             .padding(.horizontal, 12)
@@ -105,23 +52,13 @@ struct MenuView: View {
                         }
                         if model.currentPreset == nil {
                             Divider()
-                            Text("Custom settings").tag("")
+                            // Settings moved away from a mode: say which one, as the Modes tab does.
+                            Text(model.changedPreset.map { L("\($0.shownName) (changed)") } ?? L("Custom settings")).tag("")
                         }
                     }
                     .labelsHidden()
                     .fixedSize()
                     .help("⌃⌥M steps to the next mode. Settings > Modes says what each one sets.")
-                }
-                // Where answers show is a choice only with a phone to send them to; otherwise the row would be a greyed-out promise.
-                if model.companionAllowed || !model.showOnMac {
-                    LabeledRow(label: "Show answers") {
-                        Picker("", selection: Binding(get: { model.answersOnMac }, set: { model.showOnMac = $0 })) {
-                            Text("Beside the selection").tag(true)
-                            Text("On iPhone or iPad").tag(false)
-                        }
-                        .labelsHidden()
-                        .fixedSize()
-                    }
                 }
 
                 LabeledRow(label: "When I select something") {
@@ -155,7 +92,7 @@ struct MenuView: View {
                     Image(systemName: "text.cursor")
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
-                    TextField("Tell Glossbeam what you are working on…", text: $telling)
+                    TextField("Ask, or tell Glossbeam what you're working on…", text: $telling)
                         .textFieldStyle(.plain)
                         .font(.system(size: 12.5))
                         .onSubmit {
@@ -217,18 +154,20 @@ struct MenuView: View {
                 .padding(.horizontal, 12)
             }
 
-            Divider().padding(.top, 12)
+            // On a line of its own: beside the footer's buttons it ran out of room in French and German.
+            Text("⌃⌥G sends a selection")
+                .font(.system(size: 10))
+                .foregroundStyle(.tertiary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+
+            Divider().padding(.top, 8)
 
             HStack(spacing: 14) {
                 Button("History") { LibraryWindowController.shared.show() }
                     .disabled(!model.answersOnMac)
                 Button("Settings") { SettingsWindowController.shared.show() }
-                Spacer()
-                Text("⌃⌥G sends a selection")
-                    .font(.system(size: 10))
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(1)
-                    .fixedSize()
                 Spacer()
                 Button("Quit") { NSApp.terminate(nil) }
             }
@@ -249,6 +188,9 @@ struct MenuView: View {
                 Text(headline)
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
+                    // Two lines where the words are long, rather than cut short.
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
             Toggle(L("Turn Glossbeam on or off"), isOn: $model.capturing)
@@ -262,11 +204,9 @@ struct MenuView: View {
     private var headline: String {
         // The real blocker first: without Accessibility access the switch can't help.
         if CaptureRoute.readsSelections, !model.accessibilityGranted { return L("Waiting for Accessibility access") }
-        guard model.capturing else { return L("Paused") }
+        // Off, the send key still works: say so, rather than a "Paused" that sounds like nothing does.
+        guard model.capturing else { return L("Off. ⌃⌥G still sends a selection.") }
         if model.answersPaused { return L("Paused") }
-        if !model.showOnMac {
-            return link.peers.isEmpty ? L("Companion mode, no device linked") : L("Companion mode, answering on \(link.peers[0].name)")
-        }
         switch model.sendTrigger {
         case .immediately: return L("Answering what you select")
         case .confirm: return L("Select, then click the Send button")
@@ -291,6 +231,37 @@ struct LogoTile: View {
 }
 
 /// The first thing a new Mac shows: the two ways to get answers, each one press away.
+
+/// The first thing a new Mac shows in the open edition: the three ways to answer, each one press away.
+private struct OpenGetStarted: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text("Select text in any app and the answer opens beside it. Choose what answers:")
+                .font(.system(size: 12, weight: .medium))
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 6) {
+                Button("My Anthropic API key") { choose(.apiKey) }
+                Button("My OpenAI API key") { choose(.openAIKey) }
+                Button("Continue with ChatGPT") {
+                    choose(.chatGPTPlan)
+                    model.chatGPT.signIn()
+                }
+            }
+            .controlSize(.small)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(MacTheme.marker.opacity(0.18), in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    /// Straight to the right box: Answers shows each one only when "Answer with" is set to it.
+    private func choose(_ kind: AppModel.EngineKind) {
+        model.engineKind = kind
+        SettingsWindowController.shared.show(tab: .answers)
+    }
+}
 
 private struct Notice: View {
     var symbol: String
@@ -383,3 +354,4 @@ private struct RecentRow: View {
         }
     }
 }
+

@@ -386,8 +386,14 @@ final class BalloonController {
         state.onPin = { [weak self, weak panel] in
             guard let self, let panel else { return }
             if panel.state.mode == .pinned {
-                // Unpinning closes it; the card stays in history.
-                panel.state.onClose?()
+                // Unpinned, it is an ordinary balloon again: Esc, the next selection or a click elsewhere deal with it.
+                if self.kept[cardID] === panel { self.kept[cardID] = nil }
+                if self.current !== panel {
+                    self.dismissCurrent()
+                    self.current = panel
+                }
+                panel.state.mode = .balloon
+                self.applyMode(panel)
                 return
             }
             self.keep(panel)

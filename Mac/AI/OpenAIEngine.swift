@@ -49,7 +49,7 @@ struct OpenAIEngine: AnswerEngine {
                     let urlRequest = try makeRequest(request, credential: try await credential())
                     let (bytes, response) = try await URLSession.shared.bytes(for: urlRequest, delegate: APIOriginRedirects.shared)
                     guard let http = response as? HTTPURLResponse else {
-                        throw EngineError(L("The request failed."))
+                        throw EngineError(L("The request failed. Try again in a minute."))
                     }
                     guard http.statusCode == 200 else {
                         var body = Data()
@@ -128,7 +128,7 @@ struct OpenAIEngine: AnswerEngine {
         case (_, 429) where waitingHelps:
             return EngineError(L("Rate limit reached. Give it a moment and try again."))
         default:
-            return EngineError(message ?? status.map { L("The request failed (HTTP \($0)).") } ?? L("The request failed."))
+            return EngineError(message ?? status.map { L("OpenAI's service had a problem (error \($0)). Try again in a minute.") } ?? L("The request failed. Try again in a minute."))
         }
     }
 }

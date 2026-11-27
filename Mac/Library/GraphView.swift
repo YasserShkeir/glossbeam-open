@@ -23,7 +23,7 @@ struct GraphView: View {
                         Image(systemName: "point.3.connected.trianglepath.dotted")
                             .font(.system(size: 26))
                             .foregroundStyle(Theme.inkFaint)
-                        Text("The map fills in as you mark things")
+                        Text("The map fills in as you select text")
                             .font(.system(size: 14, weight: .medium))
                             .foregroundStyle(Theme.inkSoft)
                         Text("Each answer is filed under a few topics. Answers that share a topic are joined here.")

@@ -35,34 +35,33 @@ struct Preset: Codable, Identifiable, Equatable {
     /// A built-in mode whose settings the person has replaced with their own.
     var isChanged: Bool { original.map { $0.values != values } ?? false }
 
-    static let builtIn: [Preset] = [
-        Preset(id: "balloon", name: "Balloon", symbol: "text.bubble",
-               blurb: "Everyday reading. The answer opens beside what you select.",
-               values: Values(balloon: true, menuBarIcon: true, sendTrigger: .immediately, chatPerSelection: true,
-                              style: .standard, action: .auto, depth: "quick", motion: true, memory: true)),
-        Preset(id: "silent", name: "Silent", symbol: "moon",
-               blurb: "Nothing shows on this Mac. Answers go to your iPhone or iPad, in one running chat.",
-               values: Values(balloon: false, menuBarIcon: false, sendTrigger: .immediately, chatPerSelection: false,
-                              style: .adhd, action: .auto, depth: "quick", motion: true, memory: true)),
-        Preset(id: "study", name: "Study", symbol: "graduationcap",
-               blurb: "Working through one subject. Answers build on each other and end with a question to check yourself.",
-               values: Values(balloon: true, menuBarIcon: true, sendTrigger: .immediately, chatPerSelection: false,
-                              style: .tutor, action: .explain, depth: "balanced", motion: true, memory: true)),
-        Preset(id: "ondemand", name: "On demand", symbol: "hand.tap",
-               blurb: "For contracts and private documents. Nothing is read until you press the send key.",
-               values: Values(balloon: true, menuBarIcon: true, sendTrigger: .key, chatPerSelection: true,
-                              style: .standard, action: .auto, depth: "quick", motion: true, memory: true)),
-        Preset(id: "presenting", name: "Presenting", symbol: "rectangle.on.rectangle.slash",
-               blurb: "For sharing your screen. Nothing shows on this Mac and nothing is read until you press the send key.",
-               values: Values(balloon: false, menuBarIcon: false, sendTrigger: .key, chatPerSelection: true,
-                              style: .standard, action: .auto, depth: "quick", motion: true, memory: true)),
-    ]
+    /// The modes as they ship, in menu order. Silent and Presenting send answers to a phone, so the
+    /// open edition, which links none, leaves them out.
+    static let builtIn: [Preset] = {
+        var modes = [
+            Preset(id: "balloon", name: "Balloon", symbol: "text.bubble",
+                   blurb: "Everyday reading. The answer opens beside what you select.",
+                   values: Values(balloon: true, menuBarIcon: true, sendTrigger: .immediately, chatPerSelection: true,
+                                  style: .standard, action: .auto, depth: "quick", motion: true, memory: true)),
+        ]
+        modes += [
+            Preset(id: "study", name: "Study", symbol: "graduationcap",
+                   blurb: "Working through one subject. Answers build on each other and end with a question to check yourself.",
+                   values: Values(balloon: true, menuBarIcon: true, sendTrigger: .immediately, chatPerSelection: false,
+                                  style: .tutor, action: .explain, depth: "balanced", motion: true, memory: true)),
+            Preset(id: "ondemand", name: "On demand", symbol: "hand.tap",
+                   blurb: "For contracts and private documents. Nothing is read until you press the send key.",
+                   values: Values(balloon: true, menuBarIcon: true, sendTrigger: .key, chatPerSelection: true,
+                                  style: .standard, action: .auto, depth: "quick", motion: true, memory: true)),
+        ]
+        return modes
+    }()
 }
 
 extension Preset.Values {
     /// What the mode does, in the order a person would ask about it.
     var summary: String {
-        var parts = [balloon ? L("Balloon on this Mac") : L("iPhone or iPad only")]
+        var parts: [String] = []                       // every mode here answers in the balloon
         switch sendTrigger {
         case .immediately: parts.append(L("sends right away"))
         case .confirm: parts.append(L("sends after you confirm"))

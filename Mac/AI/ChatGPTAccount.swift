@@ -24,6 +24,7 @@ final class ChatGPTAccount: ObservableObject {
     private let defaults = UserDefaults.standard
     private var listener: NWListener?
     private var waiting: CheckedContinuation<[String: String], Error>?
+    private var timeout: Task<Void, Never>?
     private var renewal: Task<ChatGPTCredentials, Error>?
 
     /// The saved sign-in is gone for good: OpenAI will not renew it.
@@ -146,8 +147,11 @@ final class ChatGPTAccount: ObservableObject {
     }
 
     private func callback(within seconds: Double) async throws -> [String: String] {
-        Task { [weak self] in
+        // Kept, so the end of this attempt (or the start of the next) cancels it: an old timer never ends a new sign-in.
+        timeout?.cancel()
+        timeout = Task { [weak self] in
             try? await Task.sleep(for: .seconds(seconds))
+            guard !Task.isCancelled else { return }
             self?.finish(.failure(EngineError(L("Sign-in took too long. Try again."))))
         }
         return try await withCheckedThrowingContinuation { waiting = $0 }
@@ -157,6 +161,8 @@ final class ChatGPTAccount: ObservableObject {
     private func finish(_ result: Result<[String: String], Error>) {
         guard let continuation = waiting else { return }
         waiting = nil
+        timeout?.cancel()
+        timeout = nil
         continuation.resume(with: result)
     }
 
@@ -240,10 +246,16 @@ final class ChatGPTAccount: ObservableObject {
         return (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
     }
 
+    /// openai.com itself or one of its subdomains; a look-alike such as "evilopenai.com" is not.
+    static func isOpenAI(_ host: String?) -> Bool {
+        guard let host = host?.lowercased() else { return false }
+        return host == "openai.com" || host.hasSuffix(".openai.com")
+    }
+
     /// The keys OpenAI signs ID tokens with, from the address its discovery document names.
     private static func signingKeys() async throws -> Data {
         guard let address = try await discovery()["jwks_uri"] as? String, let url = URL(string: address),
-              url.scheme == "https", url.host?.hasSuffix("openai.com") == true else {
+              url.scheme == "https", Self.isOpenAI(url.host) else {
             throw EngineError(L("The sign-in could not be verified. Try again."))
         }
         return try await URLSession.shared.data(from: url).0
@@ -289,7 +301,7 @@ final class ChatGPTAccount: ObservableObject {
             for wait in [0.0, 2.0, 6.0] where !confirmed {
                 try? await Task.sleep(for: .seconds(wait))
                 guard let address = try? await Self.discovery()["revocation_endpoint"] as? String, let url = URL(string: address),
-                      url.scheme == "https", url.host?.hasSuffix("openai.com") == true else { continue }
+                      url.scheme == "https", Self.isOpenAI(url.host) else { continue }
                 var request = URLRequest(url: url)
                 request.httpMethod = "POST"
                 request.timeoutInterval = 20

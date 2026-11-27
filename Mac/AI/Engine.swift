@@ -45,7 +45,7 @@ struct EngineError: LocalizedError {
         case ("overloaded_error", _), (_, 529):
             return EngineError(L("Claude is overloaded right now. Try again in a moment."))
         default:
-            return EngineError(message ?? status.map { L("The request failed (HTTP \($0)).") } ?? L("The request failed."))
+            return EngineError(message ?? status.map { L("Anthropic's service had a problem (error \($0)). Try again in a minute.") } ?? L("The request failed. Try again in a minute."))
         }
     }
 }
@@ -67,7 +67,8 @@ enum ModelCatalog {
         ModelChoice(id: "claude-sonnet-5-5", name: "Sonnet 5.5", note: L("Quicker")),
     ]
 
-    static let defaultID = "claude-opus-5-5"
+    /// Sonnet 5.5 for everyone (Yasser, 27 November 2026): quicker, and about twice the answers per credit.
+    static let defaultID = "claude-sonnet-5-5"
 
     static func isOffered(_ id: String) -> Bool {
         all.contains { $0.id == id }
@@ -131,8 +132,8 @@ struct StreamEventParser {
             let delta = event["delta"] as? [String: Any]
             switch delta?["stop_reason"] as? String {
             case "refusal":
-                let category = (delta?["stop_details"] as? [String: Any])?["category"] as? String
-                throw EngineError(category.map { L("Claude declined this one (\($0)).") } ?? L("Claude declined this one."))
+                // The category in stop_details ("cyber", "bio"…) means nothing to the reader, so it is not shown.
+                throw EngineError(L("Claude declined this one."))
             case "max_tokens":
                 return [.truncated]
             default:

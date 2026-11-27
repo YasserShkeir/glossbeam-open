@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The answer card that opens beside a selection: what was marked, the
+/// The balloon that opens beside a selection: what was selected, the
 /// answer as it streams, a row of second passes, and a box for follow-ups.
 struct BalloonView: View {
     @ObservedObject var state: BalloonState
@@ -106,6 +106,11 @@ struct BalloonView: View {
                     .truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.trailing, 6)
+                // The bar cannot be clicked, so it says how to bring the answer back.
+                Text(verbatim: "⌃⌥B")
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(Theme.inkFaint)
+                    .padding(.trailing, 6)
             } else {
                 Spacer(minLength: 8)
                 if let card, !card.isActive, linkedCount > 0 {
@@ -129,10 +134,10 @@ struct BalloonView: View {
                     .help("Earlier answers this one connects to. Opens them in History.")
                 }
                 HeaderButton(symbol: state.mode == .pinned ? "pin.fill" : "pin",
-                             help: state.mode == .pinned ? "Unpin and close" : "Pin: keep this on screen",
+                             help: state.mode == .pinned ? "Unpin" : "Pin: keep this on screen",
                              active: state.mode == .pinned) { state.onPin?() }
                 HeaderButton(symbol: isWindow ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
-                             help: isWindow ? "Shrink back to a card" : "Expand into a window") { state.onExpand?() }
+                             help: isWindow ? "Shrink to a pinned balloon" : "Expand into a window") { state.onExpand?() }
                 HeaderButton(symbol: "xmark", help: "Close (Esc)") { state.onClose?() }
             }
         }
@@ -168,7 +173,7 @@ struct BalloonView: View {
                 }
             }
         } else {
-            Text("This card was deleted.")
+            Text("This answer was deleted.")
                 .font(.system(size: 13))
                 .foregroundStyle(Theme.inkFaint)
         }
@@ -180,6 +185,28 @@ struct BalloonView: View {
         attributed.foregroundColor = Theme.ink
         attributed.backgroundColor = Theme.markerWash
         return attributed
+    }
+
+    /// Simpler, Animate, Translate and Copy, under a finished answer.
+    private func passes(_ card: Card, compact: Bool) -> some View {
+        HStack(spacing: 6) {
+            PillButton(title: "Simpler", symbol: "lightbulb") { AppModel.shared.rerun(cardID: card.id, mode: .simplify, animate: false) }
+            if AppModel.shared.animationsAvailable {
+                PillButton(title: "Animate", symbol: "sparkles") {
+                    AppModel.shared.rerun(cardID: card.id, mode: card.turns.last?.mode ?? .auto, animate: true)
+                }
+            }
+            PillButton(title: "Translate", symbol: "character.bubble") { AppModel.shared.rerun(cardID: card.id, mode: .translate, animate: false) }
+            PillButton(title: copied ? "Copied" : "Copy", symbol: copied ? "checkmark" : "doc.on.doc", iconOnly: compact) {
+                Clipboard.copy(card.turns.last?.answer ?? "")
+                copied = true
+                Task {
+                    try? await Task.sleep(for: .seconds(1.5))
+                    copied = false
+                }
+            }
+        }
+        .padding(.horizontal, 12)
     }
 
     // MARK: Footer
@@ -200,27 +227,14 @@ struct BalloonView: View {
                     }
                     .padding(.horizontal, 12)
                 } else if !(card.turns.last?.answer.isEmpty ?? true) {
-                    // Second passes only make sense once there is an answer to work from.
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 6) {
-                            PillButton(title: "Simpler", symbol: "lightbulb") { AppModel.shared.rerun(cardID: card.id, mode: .simplify, animate: false) }
-                            if AppModel.shared.animationsAvailable {
-                                PillButton(title: "Animate", symbol: "sparkles") {
-                                    AppModel.shared.rerun(cardID: card.id, mode: card.turns.last?.mode ?? .auto, animate: true)
-                                }
-                            }
-                            PillButton(title: "Translate", symbol: "character.bubble") { AppModel.shared.rerun(cardID: card.id, mode: .translate, animate: false) }
-                            PillButton(title: copied ? "Copied" : "Copy", symbol: copied ? "checkmark" : "doc.on.doc") {
-                                Clipboard.copy(card.turns.last?.answer ?? "")
-                                copied = true
-                                Task {
-                                    try? await Task.sleep(for: .seconds(1.5))
-                                    copied = false
-                                }
-                            }
-                        }
-                        .padding(.horizontal, 12)
+                    // Second passes only make sense once there is an answer to work from. Where the words are
+                    // long (German, French) the four do not fit a balloon: Copy then shows its icon alone.
+                    ViewThatFits(in: .horizontal) {
+                        passes(card, compact: false)
+                        passes(card, compact: true)
+                        ScrollView(.horizontal, showsIndicators: false) { passes(card, compact: true) }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 HStack(spacing: 6) {
                     TextField("Ask a follow-up…", text: $followUp)
@@ -311,7 +325,7 @@ private struct TurnBlock: View {
 
             if turn.state == .failed {
                 VStack(alignment: .leading, spacing: 6) {
-                    Label(turn.error ?? L("Something went wrong."), systemImage: "exclamationmark.triangle.fill")
+                    Label(turn.error ?? L("This answer failed."), systemImage: "exclamationmark.triangle.fill")
                         .font(.system(size: 12.5))
                         .foregroundStyle(Theme.ink)
                         .fixedSize(horizontal: false, vertical: true)
@@ -388,13 +402,17 @@ private struct HeaderButton: View {
 private struct PillButton: View {
     var title: LocalizedStringKey
     var symbol: String
+    /// The icon alone, with the title as its tooltip and spoken label.
+    var iconOnly = false
     var action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 4) {
                 Image(systemName: symbol).font(.system(size: 10, weight: .semibold))
-                Text(title).font(.system(size: 11.5, weight: .medium))
+                if !iconOnly {
+                    Text(title).font(.system(size: 11.5, weight: .medium))
+                }
             }
             .foregroundStyle(Theme.inkSoft)
             .padding(.horizontal, 9)
@@ -403,6 +421,8 @@ private struct PillButton: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .help(iconOnly ? Text(title) : Text(verbatim: ""))
+        .accessibilityLabel(Text(title))
     }
 }
 

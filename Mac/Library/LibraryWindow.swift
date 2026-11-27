@@ -115,7 +115,7 @@ struct LibraryView: View {
                         Image(systemName: "highlighter")
                             .font(.system(size: 26))
                             .foregroundStyle(Theme.inkFaint)
-                        Text(store.cards.isEmpty ? "Nothing marked yet" : "Choose an answer on the left")
+                        Text(store.cards.isEmpty ? "No answers yet" : "Choose an answer on the left")
                             .font(.system(size: 14, weight: .medium))
                             .foregroundStyle(Theme.inkSoft)
                     }
@@ -136,7 +136,7 @@ struct LibraryView: View {
                     Image(systemName: "magnifyingglass")
                         .font(.system(size: 12))
                         .foregroundStyle(Theme.inkFaint)
-                    TextField("Search what you marked", text: $state.query)
+                    TextField("Search what you selected", text: $state.query)
                         .textFieldStyle(.plain)
                         .font(.system(size: 13))
                 }
@@ -170,7 +170,7 @@ struct LibraryView: View {
                         ProgressView().controlSize(.small)
                         Text("Naming topics for older answers…")
                     } else {
-                        Text(model.filingNote ?? L("\(model.unfiledCards.count) older answers have no topics yet."))
+                        Text(model.filingNote ?? L("Older answers with no topics yet: \(model.unfiledCards.count)"))
                             .lineLimit(2)
                         Spacer(minLength: 4)
                         Button("File them") { model.fileOlderAnswers() }
@@ -207,7 +207,7 @@ struct LibraryView: View {
                         }
                     }
                     if cards.isEmpty {
-                        Text(store.cards.isEmpty ? "Answers appear here as you mark things." : "Nothing matches.")
+                        Text(store.cards.isEmpty ? "Answers appear here as you select text." : "Nothing matches.")
                             .font(.system(size: 12.5))
                             .foregroundStyle(Theme.inkFaint)
                             .padding(16)
@@ -307,7 +307,7 @@ private struct CardDetail: View {
                     Text(card.createdAt.formatted(date: .abbreviated, time: .shortened))
                         .font(.system(size: 11.5))
                     Spacer()
-                    Button("Open as a card") { AppModel.shared.balloons.open(cardID: card.id) }
+                    Button("Open in a window") { AppModel.shared.balloons.open(cardID: card.id) }
                         .controlSize(.small)
                         .disabled(!AppModel.shared.mayOpenAnswerWindows)
                         .help("A floating window you can keep beside your work")

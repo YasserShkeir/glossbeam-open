@@ -10,8 +10,7 @@ import SwiftUI
 /// (the open edition logs as "app.glossbeam.open")
 let glossLog = Logger(subsystem: "app.glossbeam.open", category: "mac")
 
-/// The Mac app's brain: owns the settings, watches for selections, asks Claude,
-/// and keeps every connected phone up to date.
+/// The Mac app's brain: owns the settings, watches for selections and asks the model.
 @MainActor
 final class AppModel: ObservableObject {
     static let shared = AppModel()
@@ -20,7 +19,7 @@ final class AppModel: ObservableObject {
     enum EngineKind: String, Identifiable {
         /// The person's own Anthropic API key.
         case apiKey
-        /// The person's own OpenAI API key. Not in the official app: the open edition and personal builds.
+        /// The person's own OpenAI API key, in the builds that offer it.
         case openAIKey
         /// The person's own ChatGPT plan, through "Continue with ChatGPT". The same builds as the key.
         case chatGPTPlan
@@ -206,33 +205,32 @@ final class AppModel: ObservableObject {
 
     // MARK: Settings
 
-    @Published var capturing: Bool { didSet { save(capturing, "capturing"); refreshWatchers(); broadcastState() } }
-    @Published var mode: GlossMode { didSet { save(mode.rawValue, "mode"); broadcastState() } }
-    @Published var motion: Bool { didSet { save(motion, "motion"); broadcastState() } }
+    @Published var capturing: Bool { didSet { save(capturing, "capturing"); refreshWatchers(); settingsChanged() } }
+    @Published var mode: GlossMode { didSet { save(mode.rawValue, "mode"); settingsChanged() } }
+    @Published var motion: Bool { didSet { save(motion, "motion"); settingsChanged() } }
     /// Whether the chosen way of answering can draw animations at all. Only Claude does, so with
     /// another provider every animation control steps aside and says why.
     var animationsAvailable: Bool { engineKind.provider.drawsAnimations }
     /// Animations are wanted and can be had. The setting itself is left alone while they cannot,
     /// so it is as the reader left it when they come back to Claude.
     var motionOn: Bool { motion && animationsAvailable }
-    @Published var style: AnswerStyle { didSet { save(style.rawValue, "style"); broadcastState() } }
-    @Published var replyLanguage: String { didSet { save(replyLanguage, "replyLanguage"); broadcastState() } }
-    @Published var translateTo: String { didSet { save(translateTo, "translateTo"); broadcastState() } }
+    @Published var style: AnswerStyle { didSet { save(style.rawValue, "style"); settingsChanged() } }
+    @Published var replyLanguage: String { didSet { save(replyLanguage, "replyLanguage"); settingsChanged() } }
+    @Published var translateTo: String { didSet { save(translateTo, "translateTo"); settingsChanged() } }
 
     @Published var engineKind: EngineKind {
         didSet {
             save(engineKind.rawValue, "engineKind")
-            // Subscribers start on Sonnet 5.5 (about twice the answers from the same credits) unless they chose a model.
-            broadcastState()
+            settingsChanged()
         }
     }
-    @Published var modelID: String { didSet { save(modelID, "modelID"); broadcastState() } }
+    @Published var modelID: String { didSet { save(modelID, "modelID"); settingsChanged() } }
     /// The model used with the reader's own OpenAI key. Kept apart from the Claude choice, so switching
     /// "Answer with" back and forth returns to what was chosen for each.
-    @Published var openAIModelID: String { didSet { save(openAIModelID, "openAIModelID"); broadcastState() } }
+    @Published var openAIModelID: String { didSet { save(openAIModelID, "openAIModelID"); settingsChanged() } }
     @Published private(set) var hasOpenAIKey = false
     /// The model used on the reader's ChatGPT plan, from the list the plan offers. Empty until one is known.
-    @Published var chatGPTModelID: String { didSet { save(chatGPTModelID, "chatGPTModelID"); broadcastState() } }
+    @Published var chatGPTModelID: String { didSet { save(chatGPTModelID, "chatGPTModelID"); settingsChanged() } }
     let chatGPT = ChatGPTAccount()
     private var chatGPTWatch: AnyCancellable?
     /// The model the next answer will be asked of.
@@ -251,11 +249,11 @@ final class AppModel: ObservableObject {
         default: return ModelCatalog.name(modelID)
         }
     }
-    @Published var depth: Depth { didSet { save(depth.rawValue, "depth"); broadcastState() } }
+    @Published var depth: Depth { didSet { save(depth.rawValue, "depth"); settingsChanged() } }
     @Published var fastMode: Bool { didSet { save(fastMode, "fastMode") } }
 
     /// Tell Claude what related things were marked before, so a new answer can build on them.
-    @Published var useMemory: Bool { didSet { save(useMemory, "useMemory"); broadcastState() } }
+    @Published var useMemory: Bool { didSet { save(useMemory, "useMemory"); settingsChanged() } }
     /// True while older answers are being given topics.
     @Published private(set) var filingOlder = false
     @Published var filingNote: String?
@@ -272,7 +270,7 @@ final class AppModel: ObservableObject {
                 dropPending(nil)
             }
             refreshWatchers()
-            broadcastState()
+            settingsChanged()
         }
     }
     @Published var sendTrigger: SendTrigger {
@@ -280,7 +278,7 @@ final class AppModel: ObservableObject {
             save(sendTrigger.rawValue, "sendTrigger")
             dropPending(nil)
             refreshWatchers()
-            broadcastState()
+            settingsChanged()
         }
     }
     /// On: every selection starts a chat of its own. Off: selections continue
@@ -291,7 +289,7 @@ final class AppModel: ObservableObject {
             save(chatPerSelection, "chatPerSelection")
             currentChatID = nil
             registerNewChatKey()
-            broadcastState()
+            settingsChanged()
         }
     }
     /// The chat that further selections join when they share one.
@@ -300,8 +298,8 @@ final class AppModel: ObservableObject {
     static let maxChatTurns = 15
 
     /// Arrow keys that scroll the answer on the companion and in the balloon.
-    @Published var scrollKeys: ScrollKeys { didSet { save(scrollKeys.rawValue, "scrollKeys"); registerScrollKeys(); broadcastState() } }
-    @Published var sendKey: SendKey { didSet { save(sendKey.rawValue, "sendKey"); watcher.doubleTapModifier = sendKey.modifier; broadcastState() } }
+    @Published var scrollKeys: ScrollKeys { didSet { save(scrollKeys.rawValue, "scrollKeys"); registerScrollKeys(); settingsChanged() } }
+    @Published var sendKey: SendKey { didSet { save(sendKey.rawValue, "sendKey"); watcher.doubleTapModifier = sendKey.modifier; settingsChanged() } }
     @Published var clickElsewhere: ClickElsewhere { didSet { save(clickElsewhere.rawValue, "clickElsewhere"); balloons.clickElsewhereChanged() } }
     @Published var minimumSelection: MinimumSelection { didSet { save(minimumSelection.rawValue, "minimumSelection") } }
     /// Seconds to wait before a selection is sent. Typing or clicking in that time calls it off.
@@ -321,20 +319,19 @@ final class AppModel: ObservableObject {
     }
     @Published var sendCopies: Bool { didSet { save(sendCopies, "sendCopies"); refreshWatchers() } }
     /// Mac App Store edition: pressing ⌘C twice sends the selection.
-    @Published var doubleCopy: Bool { didSet { save(doubleCopy, "doubleCopy"); refreshWatchers(); broadcastState() } }
+    @Published var doubleCopy: Bool { didSet { save(doubleCopy, "doubleCopy"); refreshWatchers(); settingsChanged() } }
     @Published var excludedApps: [String] { didSet { save(excludedApps, "excludedApps") } }
 
     // MARK: Runtime
 
     @Published private(set) var accessibilityGranted = false
     @Published private(set) var hasAPIKey = false
-    @Published private(set) var pairingCode = ""
     @Published var launchAtLogin = false
 
     /// What the person has told Glossbeam, by typing to it, about what they
     /// are working on and how they want answers. Claude writes these down
     /// from typed messages only; marked text can never add one.
-    @Published var standingNotes: [String] { didSet { save(standingNotes, "standingNotes"); broadcastState() } }
+    @Published var standingNotes: [String] { didSet { save(standingNotes, "standingNotes"); settingsChanged() } }
 
     /// A message typed on the Mac (⌃⌥T or the menu bar box): something to keep in mind, or a question.
     func tell(_ text: String) {
@@ -361,7 +358,6 @@ final class AppModel: ObservableObject {
         updated = Array(updated.suffix(8))
         guard updated != standingNotes else { return }
         standingNotes = updated
-        link.broadcast(.notice(updated.isEmpty ? L("Notes cleared") : L("Noted")))
         glossLog.info("told: \(updated.count, privacy: .public) note(s) kept")
     }
 
@@ -381,7 +377,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var presets: [Preset] = Preset.builtIn {
         didSet {
             if let data = try? JSONEncoder().encode(presets) { defaults.set(data, forKey: "presets") }
-            broadcastState()
+            settingsChanged()
         }
     }
 
@@ -398,6 +394,14 @@ final class AppModel: ObservableObject {
         return presets.first { $0.values == values }
     }
 
+    /// The mode last chosen, for saying "Balloon (changed)" once a setting has moved away from it.
+    /// A Mac that never chose one started in Balloon.
+    var changedPreset: Preset? {
+        guard currentPreset == nil else { return nil }
+        let id = defaults.string(forKey: "lastPresetID") ?? "balloon"
+        return presets.first { $0.id == id }
+    }
+
     /// Switches the mode and optionally shows its name when Mac answers are enabled.
     func apply(_ preset: Preset, announce: Bool = false) {
         let values = preset.values
@@ -410,7 +414,7 @@ final class AppModel: ObservableObject {
         useMemory = values.memory
         showOnMac = values.balloon
         showMenuBarIcon = values.menuBarIcon
-        link.broadcast(.notice(L("Mode: \(preset.shownName)")))
+        defaults.set(preset.id, forKey: "lastPresetID")
         if announce && showOnMac { ModeHUD.shared.show(name: preset.shownName, symbol: preset.symbol, detail: values.summary) }
         glossLog.info("mode: \(preset.name, privacy: .private)")
     }
@@ -457,7 +461,6 @@ final class AppModel: ObservableObject {
     /// working; opening the app again brings up Settings.
     @Published var showMenuBarIcon: Bool { didSet { save(showMenuBarIcon, "showMenuBarIcon") } }
 
-    let link = LinkServer()
     let store = CardStore()
     let balloons = BalloonController()
     let memory = MemoryIndex()
@@ -509,14 +512,16 @@ final class AppModel: ObservableObject {
         style = AnswerStyle(rawValue: d.string(forKey: "style") ?? "") ?? .standard
         replyLanguage = d.string(forKey: "replyLanguage") ?? "English"
         translateTo = d.string(forKey: "translateTo") ?? AppLanguage.defaultReplyLanguage
-        let storedModel = d.string(forKey: "modelID") ?? ModelCatalog.defaultID
+        // Someone who never chose a model gets the server's default (remote config), or the built-in one.
+        let remoteDefaultModel: String? = nil
+        let storedModel = d.string(forKey: "modelID") ?? remoteDefaultModel ?? ModelCatalog.defaultID
         modelID = ModelCatalog.isOffered(storedModel) ? storedModel : ModelCatalog.defaultID
         let storedOpenAIModel = d.string(forKey: "openAIModelID") ?? OpenAICatalog.defaultID
         openAIModelID = OpenAICatalog.isOffered(storedOpenAIModel) ? storedOpenAIModel : OpenAICatalog.defaultID
         chatGPTModelID = d.string(forKey: "chatGPTModelID") ?? ""
         depth = Depth(rawValue: d.string(forKey: "depth") ?? "") ?? .quick
         fastMode = d.bool(forKey: "fastMode")
-        showOnMac = d.bool(forKey: "showOnMac")
+        showOnMac = true                              // no phone to send answers to
         useMemory = d.bool(forKey: "useMemory")
         if let stored = d.string(forKey: "sendTrigger"), let trigger = SendTrigger(rawValue: stored) {
             sendTrigger = trigger
@@ -569,7 +574,7 @@ final class AppModel: ObservableObject {
                 guard let self else { return }
                 self.settleChatGPTModel()
                 self.objectWillChange.send()
-                self.broadcastState()
+                self.settingsChanged()
                 self.switchOnOnceReady()
             }
         }
@@ -593,19 +598,6 @@ final class AppModel: ObservableObject {
         launchAtLogin = LaunchAtLogin.isEnabled
         accessibilityGranted = Accessibility.isGranted
 
-        #if DEBUG
-        if let forced = defaults.string(forKey: "debugPairCode"), GlossLink.isValid(forced) {
-            pairingCode = GlossLink.normalize(forced)
-        }
-        #endif
-        if pairingCode.isEmpty {
-            if let stored = Keychain.get("pairing-code"), GlossLink.isValid(stored) {
-                pairingCode = stored
-            } else {
-                pairingCode = GlossLink.newPairingCode()
-                Keychain.set(pairingCode, for: "pairing-code")
-            }
-        }
 
         // The memory follows the history: rebuilt shortly after cards change.
         memory.rebuild(from: store.cards)
@@ -615,9 +607,7 @@ final class AppModel: ObservableObject {
             .store(in: &observers)
 
 
-        link.onHello = { [weak self] peer in self?.greet(peer) }
-        link.onMessage = { [weak self] peer, message in self?.handle(message, from: peer) }
-        syncCompanionLink()
+        applyHidingRule()
 
         watcher.onTrigger = { [weak self] trigger in self?.selectionMayHaveChanged(trigger) }
         watcher.onActivity = { [weak self] activity in self?.userWasActive(activity) }
@@ -654,11 +644,9 @@ final class AppModel: ObservableObject {
             }
         }
         refreshWatchers()
-        glossLog.info("started: accessibility \(self.accessibilityGranted, privacy: .public), capturing \(self.capturing, privacy: .public), answers from \(self.currentState.engineLabel, privacy: .public)")
+        glossLog.info("started: accessibility \(self.accessibilityGranted, privacy: .public), capturing \(self.capturing, privacy: .public), answers from \(self.engineKind.label, privacy: .public) · \(self.answerModelName, privacy: .public)")
         glossLog.info("language: \(Bundle.main.preferredLocalizations.first ?? "?", privacy: .public), right to left: \(MacLayout.direction == .rightToLeft, privacy: .public)")
 
-        // Any app on this Mac can post these notifications, so only builds that never leave it listen:
-        // not the open edition, which people build themselves from source.
     }
 
     var macName: String {
@@ -668,23 +656,10 @@ final class AppModel: ObservableObject {
         return Host.current().localizedName ?? "Mac"
     }
 
-    var invite: PairingInvite {
-        return PairingInvite(code: pairingCode, macName: macName, host: LocalAddress.current(),
-                      port: link.port == 0 ? nil : link.port)
-    }
 
-    /// Makes a fresh code. Phones paired with the old one stop working.
-    func resetPairing() {
-        pairingCode = GlossLink.newPairingCode()
-        Keychain.set(pairingCode, for: "pairing-code")
-        linkRunning = false
-        syncCompanionLink()
-    }
+    // MARK: - Linking an iPhone or iPad
 
-    // MARK: - The companion is part of the Mac + Companion plan
-
-    /// Whether this Mac may link an iPhone or iPad. In the public app that is the
-    /// Mac + Companion plan; your own build always may.
+    /// Whether this Mac may link an iPhone or iPad. This edition has no companion.
     var companionAllowed: Bool {
         return false                                  // the open edition has no companion
     }
@@ -704,10 +679,9 @@ final class AppModel: ObservableObject {
     /// choose again, so a plan that lapses cannot open a balloon on a shared screen.
     var pausedForCompanion: Bool { !showOnMac && !companionAllowed }
 
-    // MARK: - Leaving answers out of screen sharing is part of two plans
+    // MARK: - Leaving answers out of screen sharing
 
-    /// Whether this Mac may leave its answers out of screen sharing. In the public
-    /// app that is the Mac + Hidden or the Mac + Companion plan; your own build always may.
+    /// Whether this Mac may leave its answers out of screen sharing. Always, in this edition.
     var captureHidingAllowed: Bool {
         // Your own build always may, and so may the open edition, where everything is included.
         return true
@@ -754,32 +728,13 @@ final class AppModel: ObservableObject {
     /// the send key: an app that hides its selection is then not read at all.
     var mayPressCopy: Bool { showOnMac }
 
-    private var linkRunning = false
-
-    /// Listens for the companion only while the plan includes it. A Mac without it
-    /// does not announce itself on the network and accepts no device. Called
-    /// whenever the account changes, so the other thing a plan decides, leaving
-    /// answers out of screen sharing, is brought in line here too.
-    func syncCompanionLink() {
-        let allowed = companionAllowed
-        if allowed, !linkRunning {
-            link.start(code: pairingCode, serviceName: macName)
-            linkRunning = true
-        } else if !allowed, linkRunning {
-            link.stop()
-            linkRunning = false
-        }
-        applyHidingRule()
-        refreshWatchers()
-        objectWillChange.send()
-    }
 
     func setAPIKey(_ key: String) {
         let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
         Keychain.set(trimmed.isEmpty ? nil : trimmed, for: "anthropic-api-key")
         hasAPIKey = !trimmed.isEmpty
         if hasAPIKey { engineKind = .apiKey }
-        broadcastState()
+        settingsChanged()
         switchOnOnceReady()
     }
 
@@ -788,7 +743,7 @@ final class AppModel: ObservableObject {
         Keychain.set(trimmed.isEmpty ? nil : trimmed, for: "openai-api-key")
         hasOpenAIKey = !trimmed.isEmpty
         if hasOpenAIKey { engineKind = .openAIKey }
-        broadcastState()
+        settingsChanged()
         switchOnOnceReady()
     }
 
@@ -808,7 +763,7 @@ final class AppModel: ObservableObject {
         do {
             try LaunchAtLogin.set(enabled)
         } catch {
-            NSLog("Glossbeam: launch at login failed: \(error.localizedDescription)")
+            glossLog.error("launch at login failed: \(error.localizedDescription, privacy: .public)")
         }
         launchAtLogin = LaunchAtLogin.isEnabled
     }
@@ -821,7 +776,7 @@ final class AppModel: ObservableObject {
         accessibilityGranted = granted
         glossLog.info("accessibility access is now \(granted ? "granted" : "missing", privacy: .public)")
         refreshWatchers()
-        broadcastState()
+        settingsChanged()
     }
 
     private func refreshWatchers() {
@@ -842,7 +797,8 @@ final class AppModel: ObservableObject {
 
     /// Nothing can answer yet: no plan signed in and no key. The menu then offers the two ways in.
     var needsSetup: Bool {
-        return false                                  // no plan to start: the key and ChatGPT settings say what is missing
+        // Nothing to answer with yet: the menu offers the three ways in.
+        return !hasAPIKey && !hasOpenAIKey && !chatGPT.isSignedIn
     }
 
     /// The modes to offer. One that sends answers to a phone is listed only where a phone can be linked, or while it is in use.
@@ -861,37 +817,12 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private var statusProblem: String? {
-        if let engineProblem { return engineProblem }
-        if CaptureRoute.readsSelections, !accessibilityGranted {
-            return L("Glossbeam on your Mac needs Accessibility access before it can read selections.")
-        }
-        return nil
-    }
 
     /// How a selection is sent with a key, as the end of "Select, then …".
     var sendAction: String {
         return sendKey.action
     }
 
-    /// What the companion is told about sending. The Mac App Store edition is
-    /// always asked; it never sends a selection by itself.
-    private var announcedTrigger: SendTrigger {
-        return effectiveSendTrigger
-    }
-
-    private var currentState: MacState {
-        var state = MacState(capturing: capturing, mode: mode, motion: motionOn, translateTo: translateTo,
-                 replyLanguage: replyLanguage, style: style, trigger: announcedTrigger, sendKeyLabel: sendAction,
-                 engineLabel: "\(engineKind.label) · \(answerModelName)",
-                 problem: statusProblem, balloon: showOnMac, scrollKeysLabel: scrollKeys.label,
-                 chatPerSelection: chatPerSelection, newChatKey: chatPerSelection ? nil : "⌃⌥N",
-                 presets: presets.map { PresetBrief(id: $0.id, name: $0.shownName, blurb: $0.shownBlurb) },
-                 presetID: currentPreset?.id, notes: standingNotes)
-        state.animations = animationsAvailable
-        state.provider = engineKind.provider.rawValue
-        return state
-    }
 
     /// ↓ and ↑ scroll the answer, ← and → move between answers, each with the chosen modifiers.
     private func registerScrollKeys() {
@@ -929,19 +860,16 @@ final class AppModel: ObservableObject {
         guard !chatPerSelection else { return }
         currentChatID = nil
         balloons.dismissCurrent()
-        link.broadcast(.notice(L("New chat. Your next selection starts it.")))
         glossLog.info("new chat asked for")
     }
 
     /// Moves the answer wherever it is showing: on linked companions, and in the balloon on this Mac.
     func nudge(_ nudge: Nudge) {
-        link.broadcast(.nudge(nudge))
         balloons.scroll(nudge)
     }
 
-    private func broadcastState() {
-        link.broadcast(.state(currentState))
-    }
+    /// Called after every change to a setting. Nothing else needs to hear of it in this edition.
+    private func settingsChanged() {}
 
     // MARK: - Selections
 
@@ -1183,7 +1111,7 @@ final class AppModel: ObservableObject {
                          anchor: CGRect? = nil) {
         guard text.count >= 2 else { return }
         let source = CardSource(appName: app?.localizedName ?? "Mac", bundleID: app?.bundleIdentifier, kind: kind)
-        glossLog.info("capture from \(source.appName, privacy: .private) via \(kind.rawValue, privacy: .public), read through \(route, privacy: .public): \(text.count, privacy: .public) characters, \(self.link.peers.count, privacy: .public) companion(s) linked")
+        glossLog.info("capture from \(source.appName, privacy: .private) via \(kind.rawValue, privacy: .public), read through \(route, privacy: .public): \(text.count, privacy: .public) characters")
         startCard(snippet: text, source: source, mode: mode, anchor: anchor)
     }
 
@@ -1202,7 +1130,6 @@ final class AppModel: ObservableObject {
             let turn = Turn(question: snippet, mode: mode, motion: motionOn || forceMotion, animate: forceMotion ? true : nil,
                             marked: true, markedIn: source.appName)
             store.update(chatID) { $0.turns.append(turn) }
-            link.broadcast(.turn(cardID: chatID, turn: turn))
             if showBalloon { balloons.show(cardID: chatID, anchor: anchor, fromTurn: turn.id) }
             run(cardID: chatID, turnID: turn.id, forceMotion: forceMotion)
             return
@@ -1215,13 +1142,11 @@ final class AppModel: ObservableObject {
             turn.finishedAt = Date()
             let card = Card(snippet: String(snippet.prefix(600)) + "…", source: source, turns: [turn])
             store.add(card)
-            link.broadcast(.card(card))
             if showBalloon { balloons.show(cardID: card.id, anchor: anchor) }
             return
         }
         let card = Card(snippet: snippet, source: source, turns: [turn])
         store.add(card)
-        link.broadcast(.card(card))
         if !source.isTyped { currentChatID = card.id }
         if showBalloon { balloons.show(cardID: card.id, anchor: anchor) }
         run(cardID: card.id, turnID: turn.id, forceMotion: forceMotion)
@@ -1232,7 +1157,6 @@ final class AppModel: ObservableObject {
         guard !answersPaused, store.card(cardID) != nil else { return }
         let turn = Turn(question: question, mode: mode, motion: motion, animate: forceMotion ? true : nil)
         store.update(cardID) { $0.turns.append(turn) }
-        link.broadcast(.turn(cardID: cardID, turn: turn))
         run(cardID: cardID, turnID: turn.id, forceMotion: forceMotion)
     }
 
@@ -1254,7 +1178,7 @@ final class AppModel: ObservableObject {
     private func run(cardID: UUID, turnID: UUID, forceMotion: Bool) {
         guard let card = store.card(cardID), let index = card.turnIndex(turnID) else { return }
         guard let engine = makeEngine() else {
-            finish(cardID, turnID, state: .failed, error: engineProblem ?? L("No answer engine is set up."))
+            finish(cardID, turnID, state: .failed, error: engineProblem ?? L("Choose how Glossbeam answers in Settings > Answers."))
             return
         }
         let turn = card.turns[index]
@@ -1340,14 +1264,14 @@ final class AppModel: ObservableObject {
             while let last = turn.answer.last, last.isWhitespace { turn.answer.removeLast() }
         }
         guard !topics.isEmpty else { return }
-        let updated = store.update(cardID) { card in
+        let merge: (inout Card) -> Void = { card in
             var merged = card.topics ?? []
             for topic in topics where !merged.contains(where: { MemoryIndex.key($0) == MemoryIndex.key(topic) }) {
                 merged.append(topic)
             }
             card.topics = Array(merged.prefix(6))
         }
-        if let updated { link.broadcast(.card(updated)) }
+        store.update(cardID, merge)
     }
 
     // MARK: Filing older answers
@@ -1364,7 +1288,7 @@ final class AppModel: ObservableObject {
     func fileOlderAnswers() {
         guard !filingOlder else { return }
         guard let engine = makeEngine() else {
-            filingNote = engineProblem ?? L("No answer engine is set up.")
+            filingNote = engineProblem ?? L("Choose how Glossbeam answers in Settings > Answers.")
             return
         }
         let pending = Array(unfiledCards.suffix(150).reversed())
@@ -1400,10 +1324,8 @@ final class AppModel: ObservableObject {
                     break
                 }
                 for (number, topics) in Prompts.parseFiling(reply) where number >= 1 && number <= batch.count {
-                    if let updated = self.store.update(batch[number - 1].id, { $0.topics = topics }) {
-                        self.link.broadcast(.card(updated))
-                        filed += 1
-                    }
+                    let updated = self.store.update(batch[number - 1].id, { $0.topics = topics })
+                    if updated != nil { filed += 1 }
                 }
                 self.memory.rebuild(from: self.store.cards)
             }
@@ -1431,12 +1353,11 @@ final class AppModel: ObservableObject {
 
         func restoreWords(note: String?) {
             flushDeltas()
-            if let restored = store.updateTurn(card: cardID, turn: turnID, {
+            let restore: (inout Turn) -> Void = {
                 $0.answer = words
                 if let note { $0.error = note }
-            }) {
-                link.broadcast(.turn(cardID: cardID, turn: restored))
             }
+            store.updateTurn(card: cardID, turn: turnID, restore)
         }
 
         apply(.text("\n\n"), cardID: cardID, turnID: turnID)
@@ -1495,9 +1416,8 @@ final class AppModel: ObservableObject {
             scheduleFlush()
         case .reset:
             pendingDeltas[turnID] = nil
-            if let turn = store.updateTurn(card: cardID, turn: turnID, { $0.answer = ""; $0.state = .waiting }) {
-                link.broadcast(.turn(cardID: cardID, turn: turn))
-            }
+            let reset: (inout Turn) -> Void = { $0.answer = ""; $0.state = .waiting }
+            store.updateTurn(card: cardID, turn: turnID, reset)
         case .model(let model):
             store.updateTurn(card: cardID, turn: turnID) { $0.model = model }
         case .truncated:
@@ -1520,7 +1440,6 @@ final class AppModel: ObservableObject {
         let batch = pendingDeltas
         pendingDeltas = [:]
         for (turnID, entry) in batch where !entry.text.isEmpty {
-            link.broadcast(.delta(cardID: entry.cardID, turnID: turnID, text: entry.text))
         }
     }
 
@@ -1535,7 +1454,6 @@ final class AppModel: ObservableObject {
         // The full turn goes out at the end, so a phone that missed a delta
         // still ends up with the exact answer.
         if let finished {
-            link.broadcast(.turn(cardID: cardID, turn: finished))
             glossLog.info("answer \(state.rawValue, privacy: .public) after \(Date().timeIntervalSince(finished.startedAt), format: .fixed(precision: 1), privacy: .public)s, \(finished.answer.count, privacy: .public) characters\(finished.error.map { " (\($0))" } ?? "", privacy: .public)")
         }
     }
@@ -1575,7 +1493,6 @@ final class AppModel: ObservableObject {
         for id in ids { stop(cardID: id) }
         balloons.forget(ids)
         store.remove(ids)
-        link.broadcast(.removed(cardIDs: ids))
     }
 
     func clearHistory() {
@@ -1583,94 +1500,9 @@ final class AppModel: ObservableObject {
         let ids = store.cards.map(\.id)
         tasks.values.forEach { $0.cancel() }
         store.removeAll()
-        link.broadcast(.removed(cardIDs: ids))
     }
 
-    // MARK: - Phone
-
-    private func greet(_ peer: UUID) {
-        glossLog.info("companion linked: \(self.link.peers.first { $0.id == peer }?.name ?? "?", privacy: .private)")
-        link.send(.hello(MacHello(name: macName, version: GlossLink.protocolVersion)), to: peer)
-        link.send(.state(currentState), to: peer)
-        link.send(.cards(Array(store.cards.suffix(40))), to: peer)
-    }
-
-    private func handle(_ message: PhoneMessage, from peer: UUID) {
-        switch message {
-        case .hello:
-            break
-        case .ping:
-            link.send(.pong, to: peer)
-        case .followUp(let cardID, let text):
-            followUp(cardID: cardID, text: text)
-        case .rerun(let cardID, let mode, let forceMotion):
-            rerun(cardID: cardID, mode: mode, animate: forceMotion)
-        case .ask(let text):
-            let question = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !question.isEmpty else { return }
-            startCard(snippet: question, source: CardSource(appName: "iPhone", bundleID: nil, kind: .phone), mode: .answer)
-        case .stop(let cardID):
-            stop(cardID: cardID)
-        case .patch(let patch):
-            if let value = patch.capturing { capturing = value }
-            if let value = patch.mode { mode = value }
-            if let value = patch.motion, animationsAvailable { motion = value }
-            if let value = patch.translateTo { translateTo = value }
-            if let value = patch.replyLanguage { replyLanguage = value }
-            if let value = patch.style { style = value }
-            if let value = patch.trigger { sendTrigger = value }
-            if let value = patch.balloon { showOnMac = value }
-            if let value = patch.chatPerSelection { chatPerSelection = value }
-            if patch.newChat == true { newChat() }
-            if let id = patch.presetID, let preset = presets.first(where: { $0.id == id }) { apply(preset) }
-            if let index = patch.forgetNote { forgetNote(at: index) }
-            if patch.clearNotes == true { standingNotes = [] }
-        case .delete(let ids):
-            delete(cardIDs: ids)
-        }
-    }
 
     // MARK: - Debug
 
-    #if DEBUG
-    private var renderWindows: [NSWindow] = []
-
-    /// Draws the app's screens to PNG files without showing a window.
-    private func renderPopover(to folder: String) {
-        func draw(_ name: String, size: NSSize?, _ view: AnyView) {
-            let host = NSHostingView(rootView: view.background(Color(nsColor: .windowBackgroundColor)))
-            host.frame = NSRect(origin: .zero, size: size ?? host.fittingSize)
-            let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
-            window.contentView = host
-            renderWindows.append(window)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                host.layoutSubtreeIfNeeded()
-                guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
-                host.cacheDisplay(in: host.bounds, to: bitmap)
-                try? bitmap.representation(using: .png, properties: [:])?
-                    .write(to: URL(fileURLWithPath: folder).appendingPathComponent("mac-\(name).png"))
-            }
-        }
-
-        draw("main", size: nil, AnyView(MenuView()))
-        for tab in SettingsTab.allCases {
-            let state = SettingsState()
-            state.tab = tab
-            draw("settings-\(tab.rawValue)", size: SettingsWindowController.size, AnyView(SettingsView(state: state)))
-        }
-        let list = LibraryState()
-        list.selection = store.cards.last?.id
-        draw("history-list", size: NSSize(width: 1000, height: 660), AnyView(LibraryView(state: list)))
-        let map = LibraryState()
-        map.tab = .map
-        draw("history-map", size: NSSize(width: 1000, height: 660), AnyView(LibraryView(state: map)))
-        if let newest = store.cards.last {
-            let expanded = BalloonState(cardID: newest.id)
-            expanded.mode = .window
-            draw("balloon", size: NSSize(width: BalloonController.width, height: 1150),
-                 AnyView(BalloonView(state: expanded)))
-        }
-    }
-
-    #endif
 }

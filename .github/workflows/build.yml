@@ -1,0 +1,49 @@
+# Builds the open edition in Debug and Release and runs its checks, on every push and pull request.
+# Nothing is signed, notarized or published here.
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use the newest Xcode on the runner
+        run: |
+          xcode="$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)"
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+          "$xcode/Contents/Developer/usr/bin/xcodebuild" -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Make the Xcode project
+        run: xcodegen generate
+
+      - name: Build Debug
+        run: >
+          xcodebuild -project Glossbeam.xcodeproj -scheme Glossbeam -configuration Debug
+          -destination 'generic/platform=macOS' -derivedDataPath build/debug
+          CODE_SIGNING_ALLOWED=NO build
+
+      - name: Build Release
+        run: >
+          xcodebuild -project Glossbeam.xcodeproj -scheme Glossbeam -configuration Release
+          -destination 'generic/platform=macOS' -derivedDataPath build/release
+          CODE_SIGNING_ALLOWED=NO build
+
+      - name: Check the OpenAI engine and the ChatGPT sign-in
+        run: Scripts/qa-openai-engine/run.sh

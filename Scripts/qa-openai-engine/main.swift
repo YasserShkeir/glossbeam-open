@@ -103,7 +103,7 @@ check("429 rate limit: wait and retry", refusal(#"{"error":{"message":"Rate limi
 check("429 out of credit: OpenAI's own sentence, not 'wait'", refusal(#"{"error":{"message":"You exceeded your current quota.","type":"insufficient_quota","code":"insufficient_quota"}}"#, 429)
         == "You exceeded your current quota.")
 check("the sign-in route's plain 'detail' body is read", refusal(#"{"detail":"Region not supported"}"#, 403) == "Region not supported")
-check("an unreadable body still says what happened", refusal("<html>", 502) == "The request failed (HTTP 502).")
+check("an unreadable body still says what happened", refusal("<html>", 502) == "OpenAI's service had a problem (error 502). Try again in a minute.")
 
 
 // ---------------------------------------------------------------------------------------------

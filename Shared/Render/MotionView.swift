@@ -26,7 +26,7 @@ struct MotionBlock: View {
             Rectangle().fill(Theme.hairline).frame(height: 1)
 
             HStack(spacing: 16) {
-                Label("Animation", systemImage: "sparkles")
+                Label("Animated explanation", systemImage: "sparkles")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Theme.markerText)
                 Spacer()
