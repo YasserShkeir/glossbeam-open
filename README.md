@@ -6,6 +6,10 @@ A Mac app that explains whatever you are reading. Select text in any app and the
 
 This is the open edition: the whole Mac app, with nothing locked. You bring your own model.
 
+**Don't want to build it?** The official app downloads ready to open, with the answers included: [glossbeam.com/download](https://www.glossbeam.com/download).
+
+[Website](https://www.glossbeam.com) · [X](https://x.com/getglossbeam) · [Instagram](https://www.instagram.com/getglossbeam/) · [LinkedIn](https://www.linkedin.com/company/glossbeam/) · [Reddit](https://www.reddit.com/user/Glossbeam/)
+
 ## What it looks like
 
 <p><img src="images/balloon-code.png" width="384" alt="The answer beside three lines of JavaScript: numbered steps, the code itself, and the result, The total value of in-stock items."></p>
@@ -122,6 +126,18 @@ What stays on your Mac:
 ## The name
 
 "Glossbeam" and its icon belong to the Glossbeam project. If you publish a changed version, give it another name and icon, and change `PRODUCT_BUNDLE_IDENTIFIER` in `project.yml` so it doesn't collide with this one.
+
+## Follow Glossbeam
+
+News, new versions and short films of it in use:
+
+- Website: [glossbeam.com](https://www.glossbeam.com)
+- X: [@getglossbeam](https://x.com/getglossbeam)
+- Instagram: [@getglossbeam](https://www.instagram.com/getglossbeam/)
+- LinkedIn: [Glossbeam](https://www.linkedin.com/company/glossbeam/)
+- Reddit: [u/Glossbeam](https://www.reddit.com/user/Glossbeam/)
+
+Questions: support@glossbeam.com
 
 ## Contributing and security
 
