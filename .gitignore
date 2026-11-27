@@ -1,0 +1,10 @@
+# Made by `xcodegen generate`
+Glossbeam.xcodeproj/
+Mac/Info.plist
+# Xcode and builds
+build/
+.build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+.DS_Store

@@ -1,0 +1,55 @@
+# Glossbeam, open edition: the Mac app. It answers with your own Anthropic key, your own OpenAI key,
+# or your own ChatGPT plan, and nothing in it is locked.
+#
+# Make the Xcode project with:   xcodegen generate
+name: Glossbeam
+options:
+  bundleIdPrefix: app.glossbeam
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    # Signed to run on this Mac only. To keep the Accessibility permission from one build to the
+    # next, sign with your own Apple Development identity instead: set CODE_SIGN_STYLE to Automatic
+    # and DEVELOPMENT_TEAM to your team.
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    SWIFT_EMIT_LOC_STRINGS: YES
+
+targets:
+  Glossbeam:
+    type: application
+    platform: macOS
+    sources:
+      - Shared
+      - Mac
+    info:
+      path: Mac/Info.plist
+      properties:
+        CFBundleDisplayName: Glossbeam
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSUIElement: true
+        GlossbeamSiteURL: https://www.glossbeam.com
+        LSApplicationCategoryType: public.app-category.productivity
+        CFBundleLocalizations: [en, ar, fr, es, de]
+        CFBundleDevelopmentRegion: en
+        NSHumanReadableCopyright: ""
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.glossbeam.open
+        MARKETING_VERSION: "0.1.8"
+        CURRENT_PROJECT_VERSION: "9"
+        PRODUCT_NAME: Glossbeam
+        ENABLE_HARDENED_RUNTIME: YES
+        COMBINE_HIDPI_IMAGES: YES
+      configs:
+        Debug:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG OPEN_EDITION
+        Release:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: OPEN_EDITION
