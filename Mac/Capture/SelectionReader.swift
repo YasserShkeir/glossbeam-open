@@ -43,8 +43,6 @@ final class SelectionReader: @unchecked Sendable {
         var point: CGPoint?
         /// Used to recognise Chromium browsers, which need waking up.
         var bundleID: String?
-        /// Go straight to the clipboard route. Only the test harness sets this.
-        var skipAccessibility = false
     }
 
     private let queue = DispatchQueue(label: "glossbeam.selection-reader", qos: .userInitiated)
@@ -83,9 +81,9 @@ final class SelectionReader: @unchecked Sendable {
         let app = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(app, 0.5)
 
-        var outcome = options.skipAccessibility ? Outcome.unknown : readThroughAccessibility(app, point: options.point)
+        var outcome = readThroughAccessibility(app, point: options.point)
 
-        if case .unknown = outcome, !nudged.contains(pid), !options.skipAccessibility {
+        if case .unknown = outcome, !nudged.contains(pid) {
             // Chromium and Electron keep page text to themselves until an
             // assistive app asks for it. Electron listens for
             // AXManualAccessibility; Chrome and its relatives listen for
@@ -140,8 +138,6 @@ final class SelectionReader: @unchecked Sendable {
         return outcome
     }
 
-    /// Walks from an element up through its ancestors and returns the first
-    /// selected text any of them reports.
     /// True for places the user types into: the element's value can be set.
     private func isEditable(_ target: AXUIElement) -> Bool {
         var settable = DarwinBoolean(false)
@@ -149,6 +145,8 @@ final class SelectionReader: @unchecked Sendable {
         return settable.boolValue
     }
 
+    /// Walks from an element up through its ancestors and returns the first
+    /// selected text any of them reports.
     private func selection(from start: AXUIElement, editable: Bool) -> Outcome {
         var sawEmpty = false
         var current: AXUIElement? = start

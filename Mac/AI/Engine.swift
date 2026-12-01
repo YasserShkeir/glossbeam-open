@@ -11,8 +11,6 @@ struct EngineRequest: Sendable {
     var model: String
     var effort: String
     var fast: Bool
-    /// "answer" or "animation": the subscription server sizes its limits by it.
-    var kind = "answer"
 }
 
 enum EngineEvent: Sendable {
@@ -67,7 +65,7 @@ enum ModelCatalog {
         ModelChoice(id: "claude-sonnet-5-5", name: "Sonnet 5.5", note: L("Quicker")),
     ]
 
-    /// Sonnet 5.5 for everyone (Yasser, 27 November 2026): quicker, and about twice the answers per credit.
+    /// Sonnet 5.5 for everyone (decided 27 November 2026): quicker, and an answer costs about half what Opus costs.
     static let defaultID = "claude-sonnet-5-5"
 
     static func isOffered(_ id: String) -> Bool {
@@ -77,7 +75,6 @@ enum ModelCatalog {
     static func name(_ id: String) -> String {
         all.first { $0.id == id }?.name ?? id
     }
-
 
     /// Both models can fall back to another model if a safety classifier
     /// declines the request.

@@ -1,7 +1,6 @@
 import Foundation
 
-/// The Mac's record of recent cards. It is the source of truth: a phone that
-/// reconnects gets its picture of the world from here.
+/// The Mac's record of recent cards, and the source of truth for them.
 @MainActor
 final class CardStore: ObservableObject {
     @Published private(set) var cards: [Card] = []
@@ -24,7 +23,8 @@ final class CardStore: ObservableObject {
         }
         #endif
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        // The open edition keeps its own history, so it never shares or overwrites the official app's.
+        // A folder of its own: the Glossbeam downloaded from glossbeam.com keeps its history in
+        // "Glossbeam", and the two never share or overwrite each other's.
         let directory = base.appendingPathComponent("Glossbeam Open", isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return directory

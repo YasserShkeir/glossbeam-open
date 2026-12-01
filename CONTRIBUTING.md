@@ -8,6 +8,14 @@ This repository is published from Glossbeam's own source, and each release repla
 
 If you plan something large, open an issue first so we can agree on the shape before you spend the time.
 
+## Translations
+
+The language files in `Shared/Localization/<language>.lproj/Localizable.strings` are the source in this repository: each line is an English sentence the app shows and its translation. To correct one, change the translation (never the English on the left) and send it as a pull request. It is carried back the same way as any other change.
+
+## Licence of contributions
+
+Glossbeam is licensed under the Apache License, Version 2.0. Unless you say otherwise, anything you submit for inclusion is licensed under those same terms, as section 5 of the licence says.
+
 ## A good bug report
 
 - the macOS version, and Debug or Release;

@@ -1,5 +1,25 @@
 import Foundation
 
+/// Whose model answers. The names are theirs and are the same in every language.
+enum AnswerProvider: String, Sendable {
+    case anthropic, openai
+
+    /// For a sentence: "Share text with Claude?"
+    var name: String { self == .anthropic ? "Claude" : "OpenAI" }
+    /// For the sentence that says where text goes: the model and the company behind it.
+    var fullName: String { self == .anthropic ? L("Claude by Anthropic") : "OpenAI" }
+    /// Animated explanations are drawn by Claude only.
+    var drawsAnimations: Bool { self == .anthropic }
+}
+
+/// A push from the keyboard that moves the answer on show, so it can be read
+/// to the end without reaching for the mouse.
+enum Nudge: String, Codable, Sendable {
+    case down, up, top, bottom
+    /// The newer answer, and the older one.
+    case next, previous
+}
+
 /// What Glossbeam should do with a selection.
 enum GlossMode: String, Codable, CaseIterable, Identifiable, Sendable {
     case auto, explain, answer, simplify, summarize, translate
@@ -52,7 +72,7 @@ enum GlossMode: String, Codable, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// When a selection is sent to Claude and the phone.
+/// When a selection is sent to the model.
 enum SendTrigger: String, Codable, CaseIterable, Identifiable, Sendable {
     /// As soon as it is made.
     case immediately
@@ -130,7 +150,8 @@ enum AnswerStyle: String, Codable, CaseIterable, Identifiable, Sendable {
 
 struct CardSource: Codable, Hashable, Sendable {
     enum Kind: String, Codable, Sendable {
-        /// `phone` is typed on the companion; `typed` is typed on the Mac.
+        /// `typed` is typed on the Mac. `phone` is typed on a linked iPhone or iPad; the open edition
+        /// links none, but keeps the case so every history file reads the same.
         case selection, hotkey, clipboard, phone, typed
     }
 

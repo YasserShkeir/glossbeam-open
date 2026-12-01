@@ -1,4 +1,6 @@
-/* Glossbeam, fr: each English sentence the app shows, and its translation. Correct a translation here; CONTRIBUTING.md says how changes are taken. */
+/* Glossbeam, fr: each English sentence the app shows, and its translation.
+   In this repository this file is the source. Correct a translation here and send it as a pull
+   request; CONTRIBUTING.md says how a change is carried into the next release. */
 
 "%@ (changed)" = "%@ (modifié)";
 "%@ may receive excerpts from up to three earlier selections, their source app names and answer summaries, and topic names from your history." = "%@ peut recevoir des extraits de trois sélections antérieures au maximum, le nom de leur app d’origine et le résumé des réponses, ainsi que des noms de sujets issus de votre historique.";
@@ -42,7 +44,7 @@
 "Answers come from %@." = "Les réponses viennent de %@.";
 "Answers in Glossbeam now count towards your ChatGPT plan's usage. You can see that usage, and set a limit for Glossbeam, in ChatGPT's settings." = "Les réponses dans Glossbeam comptent désormais dans l’utilisation de votre forfait ChatGPT. Vous pouvez consulter cette utilisation, et fixer une limite pour Glossbeam, dans les réglages de ChatGPT.";
 "Answers questions, explains everything else" = "Répond aux questions, explique tout le reste";
-"Answers use your ChatGPT Plus or Pro plan. Your text goes straight to OpenAI, and Glossbeam charges nothing for it." = "Les réponses utilisent votre forfait ChatGPT Plus ou Pro. Votre texte est envoyé directement à OpenAI, et Glossbeam ne facture rien pour cela.";
+"Answers use your ChatGPT Go, Plus, Pro or Business plan. Your text goes straight to OpenAI, and Glossbeam charges nothing for it." = "Les réponses utilisent votre forfait ChatGPT Go, Plus, Pro ou Business. Votre texte est envoyé directement à OpenAI, et Glossbeam ne facture rien pour cela.";
 "Answers with no topics yet: %@. File them sends %@ excerpts and answer summaries from up to 30 earlier answers per request." = "Réponses sans sujet pour l’instant : %@. « Les classer » envoie à %@ des extraits et des résumés de réponses, pour 30 réponses antérieures au maximum par requête.";
 "Answers: %@ · Topics: %@" = "Réponses : %@ · Sujets : %@";
 "Anthropic's service had a problem (error %lld). Try again in a minute." = "Le service d’Anthropic a rencontré un problème (erreur %lld). Réessayez dans une minute.";
@@ -235,6 +237,7 @@
 "Sends whatever is selected, in any mode. A double-tap is two quick taps of that key on its own." = "Envoie ce qui est sélectionné, quel que soit le mode. Un double appui, c’est deux appuis rapides sur cette touche seule.";
 "Set things up the way you like in the other tabs, then save them here under a name. Model, languages, keys and the app lists are not part of a mode." = "Configurez tout à votre goût dans les autres onglets, puis enregistrez ces réglages ici sous un nom. Le modèle, les langues, les touches et les listes d’apps ne font pas partie d’un mode.";
 "Settings" = "Réglages";
+"Setup help" = "Aide à la configuration";
 "Sharing your screen" = "Quand vous partagez votre écran";
 "Short plain sentences, one idea per line, generous spacing, and the point repeated at the end." = "Des phrases courtes et simples, une idée par ligne, un espacement généreux et l’essentiel répété à la fin.";
 "Show Glossbeam in the menu bar" = "Afficher Glossbeam dans la barre des menus";

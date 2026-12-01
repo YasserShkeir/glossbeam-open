@@ -26,10 +26,7 @@ enum OpenAICatalog {
 }
 
 /// Streams answers from OpenAI's Responses API with the reader's own credential:
-/// an API key today, and the same request works with a "Sign in with ChatGPT" access token.
-///
-/// The official app answers with Claude only and says so, so this is left out of it: the open
-/// edition and personal builds compile it in.
+/// an API key, or the access token from "Continue with ChatGPT".
 struct OpenAIEngine: AnswerEngine {
     /// Asked for at the start of every answer: a key never changes, a ChatGPT sign-in is renewed first when it is about to lapse.
     let credential: @Sendable () async throws -> String

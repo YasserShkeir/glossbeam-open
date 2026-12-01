@@ -1,6 +1,10 @@
 # Security
 
-Glossbeam reads the text you select and holds API keys and sign-in tokens in your Mac's Keychain. During "Continue with ChatGPT" it listens on a local port (127.0.0.1, one of ports 1455 to 1459) to receive the sign-in, until you finish signing in or for at most five minutes.
+Glossbeam reads the text you select and holds API keys and sign-in tokens in your Mac's Keychain. During "Continue with ChatGPT" it listens on a local port (127.0.0.1, one of ports 1455 to 1459) to receive the sign-in, while you sign in, up to five minutes.
+
+## Supported versions
+
+Only the latest release is supported. Please check that a problem is still there in it before you report it.
 
 ## Reporting a problem
 

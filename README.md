@@ -34,7 +34,7 @@ History keeps every answer on your Mac, filed under topics; the map joins the on
 |---|---|
 | Your own Anthropic API key | A key from platform.claude.com |
 | Your own OpenAI API key | A key from platform.openai.com |
-| Your ChatGPT plan | A ChatGPT plan that OpenAI lets other apps use. Choose **Continue with ChatGPT**; answers count against your plan's usage |
+| Your ChatGPT plan | A ChatGPT Go, Plus, Pro or Business plan ([OpenAI's list](https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites)). Choose **Continue with ChatGPT**; answers count against your plan's usage |
 
 Animated explanations are drawn by Claude only. With an OpenAI choice the animation controls step aside and say so.
 
@@ -45,7 +45,7 @@ Your text goes straight from your Mac to the provider you chose. There is no Glo
 You need:
 
 - a Mac on macOS 14 or later;
-- Xcode. This release was built with Xcode 27.0 (27A266a); an older Xcode may not have every API it uses;
+- Xcode. This release was built with Xcode 27.2 (27B52); an older Xcode may not have every API it uses;
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen), which makes the Xcode project from `project.yml`. This release was built with XcodeGen 2.46.0. Install it with `brew install xcodegen`, or download it from its releases page.
 
 Then:
@@ -75,6 +75,8 @@ Open Settings from the menu bar icon and go to **Answers**. Under **Answer with*
 - **My OpenAI API key.** Create a key at platform.openai.com (API keys), paste it and press **Save**. OpenAI bills you for what you use.
 - **My ChatGPT plan.** Press **Continue with ChatGPT** and sign in in the browser. See below for what happens.
 
+**Setup help**, under the choice, opens this README.
+
 Glossbeam starts switched off. The first time a key is saved or the ChatGPT sign-in works, it switches itself on once and says so. After that the switch at the top of the menu is yours.
 
 ### Continue with ChatGPT
@@ -84,7 +86,7 @@ Glossbeam starts switched off. The first time a key is saved or the ChatGPT sign
 - The first sign-in registers Glossbeam with OpenAI on that Mac, and the client ID it gets is kept in the Keychain.
 - The sign-in tokens are kept in the Keychain and renewed by themselves. **Sign out** removes them from the Mac and asks OpenAI to revoke them.
 - Answers count against your ChatGPT plan's usage. **Manage usage** opens ChatGPT's settings, where you can see that usage and set a limit for Glossbeam.
-- This uses an OpenAI sign-in for other apps that is still in preview. Which plans can use it is OpenAI's decision; their pages have the current list.
+- This uses an OpenAI sign-in for other apps that is still in preview. OpenAI lets ChatGPT Go, Plus, Pro and Business plans share their usage with other apps (not Free, Enterprise or Edu), subject to the plan's own settings and, for a work account, its administrator's. [OpenAI's help page](https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites) has the current list.
 
 ## Use it
 
@@ -115,7 +117,7 @@ What leaves your Mac, and where it goes:
 - **The text you select**, sent only when you select something (or press the send key, in the modes that wait for it). With it go the chat so far, your own instructions from Settings > Answers, and the notes you gave Glossbeam with `⌃⌥T`.
 - **With Memory on** (Settings > Memory): excerpts from up to three earlier selections that relate to this one, the names of the apps they came from, short summaries of their answers, and the names of your topics. Turn Memory off and none of this is added.
 - **File older answers** (Settings > Memory, or History) sends excerpts and answer summaries from up to 30 earlier answers per request, so they can be given topics.
-- It all goes only to the provider you chose: `api.anthropic.com`, or `api.openai.com`. The ChatGPT sign-in also talks to `auth.openai.com`. `chatgpt.com` and `glossbeam.com` are opened only when you press a link to them.
+- It all goes only to the provider you chose: `api.anthropic.com`, or `api.openai.com`. The ChatGPT sign-in also talks to `auth.openai.com`. `chatgpt.com` (Manage usage) and `github.com` (Setup help) open in your browser only when you press those links.
 
 What stays on your Mac:
 
@@ -125,7 +127,7 @@ What stays on your Mac:
 
 ## The name
 
-"Glossbeam" and its icon belong to the Glossbeam project. If you publish a changed version, give it another name and icon, and change `PRODUCT_BUNDLE_IDENTIFIER` in `project.yml` so it doesn't collide with this one.
+"Glossbeam" and its icon belong to the Glossbeam project. If you publish a changed version, give it another name and icon, and change `PRODUCT_BUNDLE_IDENTIFIER` in `project.yml` so it doesn't collide with this one. Point `GlossbeamHelpURL` there at your own README, which is where **Setup help** in Settings leads.
 
 ## Follow Glossbeam
 
@@ -145,4 +147,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how changes are taken, and [SECURITY.
 
 ## Licence
 
-See [LICENSE](LICENSE).
+Copyright 2026 The Glossbeam Authors. Licensed under the Apache License, Version 2.0: see [LICENSE](LICENSE) and [NOTICE](NOTICE).

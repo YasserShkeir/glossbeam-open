@@ -9,7 +9,6 @@ struct MotionBlock: View {
     let isOpen: Bool
 
     @State private var replay = 0
-    @State private var fullScreen = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -36,13 +35,6 @@ struct MotionBlock: View {
                     } label: {
                         Label("Replay", systemImage: "arrow.counterclockwise")
                     }
-                    #if os(iOS)
-                    Button {
-                        fullScreen = true
-                    } label: {
-                        Label("Expand", systemImage: "arrow.up.left.and.arrow.down.right")
-                    }
-                    #endif
                 }
                 .labelStyle(.iconOnly)
                 .font(.system(size: 14, weight: .medium))
@@ -56,11 +48,6 @@ struct MotionBlock: View {
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.hairline))
-        #if os(iOS)
-        .fullScreenCover(isPresented: $fullScreen) {
-            MotionFullScreen(html: html)
-        }
-        #endif
     }
 }
 
@@ -89,55 +76,7 @@ private struct MotionPlaceholder: View {
     }
 }
 
-#if os(iOS)
-private struct MotionFullScreen: View {
-    let html: String
-    @Environment(\.dismiss) private var dismiss
-    @State private var replay = 0
-
-    var body: some View {
-        ZStack(alignment: .topTrailing) {
-            Theme.paper.ignoresSafeArea()
-            MotionWebView(html: html, replay: replay)
-                .aspectRatio(4.0 / 3.0, contentMode: .fit)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(8)
-            HStack(spacing: 10) {
-                Button {
-                    replay += 1
-                } label: {
-                    Image(systemName: "arrow.counterclockwise")
-                }
-                Button {
-                    dismiss()
-                } label: {
-                    Image(systemName: "xmark")
-                }
-            }
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(Theme.ink)
-            .buttonStyle(CircleButtonStyle())
-            .padding(16)
-        }
-    }
-}
-
-#endif
-
-struct CircleButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .frame(width: 38, height: 38)
-            .background(Theme.raised, in: Circle())
-            .opacity(configuration.isPressed ? 0.6 : 1)
-    }
-}
-
-#if os(iOS)
-private typealias PlatformRepresentable = UIViewRepresentable
-#else
 private typealias PlatformRepresentable = NSViewRepresentable
-#endif
 
 struct MotionWebView: PlatformRepresentable {
     let html: String
@@ -150,20 +89,8 @@ struct MotionWebView: PlatformRepresentable {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         configuration.defaultWebpagePreferences.allowsContentJavaScript = true
-        #if os(iOS)
-        configuration.allowsInlineMediaPlayback = true
-        #endif
         let view = WKWebView(frame: .zero, configuration: configuration)
-        #if os(iOS)
-        view.isOpaque = false
-        view.backgroundColor = .clear
-        view.scrollView.backgroundColor = .clear
-        view.scrollView.isScrollEnabled = false
-        view.scrollView.bounces = false
-        view.scrollView.contentInsetAdjustmentBehavior = .never
-        #else
         view.setValue(false, forKey: "drawsBackground")
-        #endif
         view.allowsLinkPreview = false
         view.navigationDelegate = coordinator
         return view
@@ -178,13 +105,8 @@ struct MotionWebView: PlatformRepresentable {
         view.loadHTMLString(MotionDocument.wrap(html, dark: dark), baseURL: nil)
     }
 
-    #if os(iOS)
-    func makeUIView(context: Context) -> WKWebView { makeWebView(context.coordinator) }
-    func updateUIView(_ view: WKWebView, context: Context) { load(view, context.coordinator) }
-    #else
     func makeNSView(context: Context) -> WKWebView { makeWebView(context.coordinator) }
     func updateNSView(_ view: WKWebView, context: Context) { load(view, context.coordinator) }
-    #endif
 
     final class Coordinator: NSObject, WKNavigationDelegate {
         var loaded = ""

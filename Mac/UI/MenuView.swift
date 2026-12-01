@@ -230,9 +230,7 @@ struct LogoTile: View {
     }
 }
 
-/// The first thing a new Mac shows: the two ways to get answers, each one press away.
-
-/// The first thing a new Mac shows in the open edition: the three ways to answer, each one press away.
+/// The first thing a new Mac shows: the three ways to answer, each one press away.
 private struct OpenGetStarted: View {
     @ObservedObject var model: AppModel
 
@@ -354,4 +352,3 @@ private struct RecentRow: View {
         }
     }
 }
-

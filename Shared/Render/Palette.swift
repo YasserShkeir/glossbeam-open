@@ -1,9 +1,5 @@
 import SwiftUI
-#if canImport(UIKit)
-import UIKit
-#else
 import AppKit
-#endif
 
 extension Color {
     /// A colour that follows light and dark mode.
@@ -11,19 +7,11 @@ extension Color {
         func components(_ hex: UInt32) -> (CGFloat, CGFloat, CGFloat) {
             (CGFloat((hex >> 16) & 0xFF) / 255, CGFloat((hex >> 8) & 0xFF) / 255, CGFloat(hex & 0xFF) / 255)
         }
-        #if canImport(UIKit)
-        self.init(uiColor: UIColor { traits in
-            let isDark = traits.userInterfaceStyle == .dark
-            let (r, g, b) = components(isDark ? dark : light)
-            return UIColor(red: r, green: g, blue: b, alpha: isDark ? darkAlpha : lightAlpha)
-        })
-        #else
         self.init(nsColor: NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
             let (r, g, b) = components(isDark ? dark : light)
             return NSColor(srgbRed: r, green: g, blue: b, alpha: isDark ? darkAlpha : lightAlpha)
         })
-        #endif
     }
 }
 
@@ -68,11 +56,7 @@ extension EnvironmentValues {
 
 enum Clipboard {
     static func copy(_ text: String) {
-        #if canImport(UIKit)
-        UIPasteboard.general.string = text
-        #else
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
-        #endif
     }
 }

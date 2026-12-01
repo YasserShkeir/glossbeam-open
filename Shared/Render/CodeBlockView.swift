@@ -3,7 +3,6 @@ import SwiftUI
 struct CodeBlockView: View {
     let language: String?
     let code: String
-    let isOpen: Bool
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.glossScale) private var scale

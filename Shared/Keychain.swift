@@ -1,9 +1,10 @@
 import Foundation
 import Security
 
-/// Small string secrets: the pairing code on both devices, the API key on the Mac.
+/// Small string secrets: API keys and sign-in tokens.
 enum Keychain {
-    /// The open edition keeps its own entries too: its keys never mix with the official app's.
+    /// Entries of its own, apart from the Glossbeam downloaded from glossbeam.com: the two never
+    /// read each other's keys.
     private static let service = "app.glossbeam.open"
 
     static func get(_ account: String) -> String? {

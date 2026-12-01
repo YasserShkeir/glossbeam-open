@@ -381,6 +381,7 @@ private struct CardDetail: View {
 
 /// The topics a card is filed under and the earlier cards it connects to.
 struct ConnectedSection: View {
+    /// When a card was made, as "2 days ago" in the reader's language.
     private func relativeDate(_ date: Date) -> String {
         return date.formatted(.relative(presentation: .named))
     }

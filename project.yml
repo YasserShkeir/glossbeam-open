@@ -38,7 +38,9 @@ targets:
         LSApplicationCategoryType: public.app-category.productivity
         CFBundleLocalizations: [en, ar, fr, es, de]
         CFBundleDevelopmentRegion: en
-        NSHumanReadableCopyright: ""
+        NSHumanReadableCopyright: "Copyright 2026 The Glossbeam Authors"
+        # Where Settings > Answers > Setup help leads. A fork points it at its own README.
+        GlossbeamHelpURL: "https://github.com/YasserShkeir/glossbeam-open#readme"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.glossbeam.open

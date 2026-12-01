@@ -115,7 +115,6 @@ final class BalloonController {
         panel.orderFrontRegardless()
     }
 
-    /// Closes the balloon that was not pinned or expanded.
     /// Scrolls the answer in the balloon that is open, or in the only kept card, by most of a screenful.
     func scroll(_ nudge: Nudge) {
         // Scrolling a stepped-back answer from the keyboard is asking to read it.
@@ -156,6 +155,7 @@ final class BalloonController {
         return best
     }
 
+    /// Closes the balloon that was not pinned or expanded.
     func dismissCurrent() {
         guard let panel = current else { return }
         current = nil
@@ -317,6 +317,7 @@ final class BalloonController {
         }
     }
 
+    /// Where the pointer is now, in AppKit screen coordinates.
     private static var pointer: CGPoint {
         return NSEvent.mouseLocation
     }
@@ -350,7 +351,6 @@ final class BalloonController {
         panel.orderFrontRegardless()
         setAlpha(panel, 1)
     }
-
 
     func closeAll() {
         dismissCurrent()
@@ -458,11 +458,7 @@ final class BalloonController {
 }
 
 /// Requests capture exclusion on macOS versions and capture paths that honor the window sharing setting.
-/// Phone-only delivery closes answer windows independently of this preference.
-///
-/// A window follows the reader's choice itself, not the plan. The plan decides
-/// whether answers open at all while that choice is on (`AppModel.pausedForHiding`),
-/// so the end of a plan can close a window but can never make a hidden one visible.
+/// A window follows the reader's choice alone, so nothing can make a hidden one visible.
 @MainActor
 enum CapturePrivacy {
     private static let surfaces = NSHashTable<NSWindow>.weakObjects()

@@ -68,8 +68,6 @@ final class SelectionWatcher {
         }) {
             monitors.append(monitor)
         }
-        // The Mac App Store edition watches the mouse only, to close a balloon
-        // on a click elsewhere. It asks for no keystrokes.
         if let monitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown, handler: { [weak self] event in
             let code = event.keyCode
             MainActor.assumeIsolated {

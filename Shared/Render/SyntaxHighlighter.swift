@@ -71,7 +71,7 @@ enum SyntaxHighlighter {
         let characters = Array(code)
         var result = AttributedString()
 
-        // Very long blocks are shown plain rather than making the phone work.
+        // Very long blocks are shown plain: colouring them would cost more time than it is worth.
         let tokens: [Token] = characters.count > 24_000 ? [] : scan(characters, language: language?.lowercased())
 
         var cursor = 0

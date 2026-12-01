@@ -1,4 +1,6 @@
-/* Glossbeam, es: each English sentence the app shows, and its translation. Correct a translation here; CONTRIBUTING.md says how changes are taken. */
+/* Glossbeam, es: each English sentence the app shows, and its translation.
+   In this repository this file is the source. Correct a translation here and send it as a pull
+   request; CONTRIBUTING.md says how a change is carried into the next release. */
 
 "%@ (changed)" = "%@ (modificado)";
 "%@ may receive excerpts from up to three earlier selections, their source app names and answer summaries, and topic names from your history." = "%@ puede recibir extractos de hasta tres selecciones anteriores, los nombres de sus apps de origen y resúmenes de sus respuestas, además de nombres de temas de tu historial.";
@@ -42,7 +44,7 @@
 "Answers come from %@." = "Las respuestas vienen de %@.";
 "Answers in Glossbeam now count towards your ChatGPT plan's usage. You can see that usage, and set a limit for Glossbeam, in ChatGPT's settings." = "Las respuestas en Glossbeam ahora cuentan para el uso de tu plan de ChatGPT. Puedes ver ese uso, y fijar un límite para Glossbeam, en los ajustes de ChatGPT.";
 "Answers questions, explains everything else" = "Responde preguntas y explica todo lo demás";
-"Answers use your ChatGPT Plus or Pro plan. Your text goes straight to OpenAI, and Glossbeam charges nothing for it." = "Las respuestas usan tu plan ChatGPT Plus o Pro. Tu texto va directamente a OpenAI, y Glossbeam no cobra nada por ello.";
+"Answers use your ChatGPT Go, Plus, Pro or Business plan. Your text goes straight to OpenAI, and Glossbeam charges nothing for it." = "Las respuestas usan tu plan ChatGPT Go, Plus, Pro o Business. Tu texto va directamente a OpenAI, y Glossbeam no cobra nada por ello.";
 "Answers with no topics yet: %@. File them sends %@ excerpts and answer summaries from up to 30 earlier answers per request." = "Respuestas aún sin temas: %@. “Clasificarlas” envía a %@ extractos y resúmenes de hasta 30 respuestas anteriores por solicitud.";
 "Answers: %@ · Topics: %@" = "Respuestas: %@ · Temas: %@";
 "Anthropic's service had a problem (error %lld). Try again in a minute." = "El servicio de Anthropic tuvo un problema (error %lld). Vuelve a intentarlo en un minuto.";
@@ -235,6 +237,7 @@
 "Sends whatever is selected, in any mode. A double-tap is two quick taps of that key on its own." = "Envía lo que esté seleccionado, en cualquier modo. Una doble pulsación son dos pulsaciones rápidas de esa tecla sola.";
 "Set things up the way you like in the other tabs, then save them here under a name. Model, languages, keys and the app lists are not part of a mode." = "Configura todo a tu gusto en las otras pestañas y guárdalo aquí con un nombre. El modelo, los idiomas, las teclas y las listas de apps no forman parte de un modo.";
 "Settings" = "Ajustes";
+"Setup help" = "Ayuda de configuración";
 "Sharing your screen" = "Al compartir pantalla";
 "Short plain sentences, one idea per line, generous spacing, and the point repeated at the end." = "Frases cortas y sencillas, una idea por línea, espaciado amplio y la idea principal repetida al final.";
 "Show Glossbeam in the menu bar" = "Mostrar Glossbeam en la barra de menús";
@@ -336,7 +339,7 @@
 "You can close this tab and go back to Glossbeam." = "Puedes cerrar esta pestaña y volver a Glossbeam.";
 "You see" = "Lo que ves tú";
 "You're using your ChatGPT plan" = "Estás usando tu plan de ChatGPT";
-"Your ChatGPT plan has reached a usage limit. See Manage usage in Glossbeam settings." = "Tu plan de ChatGPT alcanzó un límite de uso. Consulta «Gestionar el uso» en los ajustes de Glossbeam.";
+"Your ChatGPT plan has reached a usage limit. See Manage usage in Glossbeam settings." = "Tu plan de ChatGPT alcanzó un límite de uso. Consulta “Gestionar el uso” en los ajustes de Glossbeam.";
 "Your own instructions" = "Tus propias instrucciones";
 "Your own mode." = "Tu propio modo.";
 "Your selection still shows. The highlight is part of the screen." = "Tu selección se sigue viendo: el resaltado forma parte de la pantalla.";

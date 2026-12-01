@@ -6,8 +6,7 @@ import os
 import SwiftUI
 
 /// Diagnostics only: counts, names and timings, never the selected text.
-/// Follow along with:  log stream --level info --predicate 'subsystem == "app.glossbeam"'
-/// (the open edition logs as "app.glossbeam.open")
+/// Follow along with:  log stream --level info --predicate 'subsystem == "app.glossbeam.open"'
 let glossLog = Logger(subsystem: "app.glossbeam.open", category: "mac")
 
 /// The Mac app's brain: owns the settings, watches for selections and asks the model.
@@ -37,7 +36,7 @@ final class AppModel: ObservableObject {
             }
         }
 
-        /// A short name for the phone: "Glossbeam · Sonnet 5.5".
+        /// A short name, for the log and the companion: "API key · Sonnet 5.5".
         var label: String {
             switch self {
             case .apiKey: return L("API key")
@@ -257,8 +256,7 @@ final class AppModel: ObservableObject {
     /// True while older answers are being given topics.
     @Published private(set) var filingOlder = false
     @Published var filingNote: String?
-    /// Open each answer in a balloon beside the selection, on this Mac. Off is
-    /// companion mode: answers appear only on a linked iPhone or iPad.
+    /// Open each answer in a balloon beside the selection, on this Mac.
     @Published var showOnMac: Bool {
         didSet {
             save(showOnMac, "showOnMac")
@@ -282,8 +280,8 @@ final class AppModel: ObservableObject {
         }
     }
     /// On: every selection starts a chat of its own. Off: selections continue
-    /// one chat, so each answer can build on the last, until ⌃⌥N (or the
-    /// companion) starts a new one.
+    /// one chat, so each answer can build on the last, until ⌃⌥N or New chat
+    /// starts a new one.
     @Published var chatPerSelection: Bool {
         didSet {
             save(chatPerSelection, "chatPerSelection")
@@ -297,7 +295,7 @@ final class AppModel: ObservableObject {
     /// A shared chat is closed at this many turns, so the conversation sent to Claude stays a sensible size.
     static let maxChatTurns = 15
 
-    /// Arrow keys that scroll the answer on the companion and in the balloon.
+    /// Arrow keys that scroll the answer in the balloon (and on a linked companion).
     @Published var scrollKeys: ScrollKeys { didSet { save(scrollKeys.rawValue, "scrollKeys"); registerScrollKeys(); settingsChanged() } }
     @Published var sendKey: SendKey { didSet { save(sendKey.rawValue, "sendKey"); watcher.doubleTapModifier = sendKey.modifier; settingsChanged() } }
     @Published var clickElsewhere: ClickElsewhere { didSet { save(clickElsewhere.rawValue, "clickElsewhere"); balloons.clickElsewhereChanged() } }
@@ -309,7 +307,7 @@ final class AppModel: ObservableObject {
     @Published var includedApps: [String] { didSet { save(includedApps, "includedApps") } }
     @Published var clipboardFallback: Bool { didSet { save(clipboardFallback, "clipboardFallback") } }
     /// The reader's choice to leave the Mac's answer surfaces out of screen sharing,
-    /// where macOS supports it. A plan includes it: see `captureHidingAllowed`.
+    /// where macOS supports it. See `captureHidingAllowed`.
     @Published var hideFromCapture: Bool {
         didSet {
             save(hideFromCapture, "hideFromCapture")
@@ -318,8 +316,6 @@ final class AppModel: ObservableObject {
         }
     }
     @Published var sendCopies: Bool { didSet { save(sendCopies, "sendCopies"); refreshWatchers() } }
-    /// Mac App Store edition: pressing ⌘C twice sends the selection.
-    @Published var doubleCopy: Bool { didSet { save(doubleCopy, "doubleCopy"); refreshWatchers(); settingsChanged() } }
     @Published var excludedApps: [String] { didSet { save(excludedApps, "excludedApps") } }
 
     // MARK: Runtime
@@ -419,9 +415,9 @@ final class AppModel: ObservableObject {
         glossLog.info("mode: \(preset.name, privacy: .private)")
     }
 
-    /// ⌃⌥M: the mode after the current one, round and round. Only modes this Mac can use:
-    /// without the companion plan the phone-only modes (Silent, Presenting) are skipped, or one
-    /// press would hide the menu-bar icon and send answers to a phone that isn't there.
+    /// ⌃⌥M: the mode after the current one, round and round. Only modes this Mac can use: a mode
+    /// that keeps answers off this Mac is skipped where no phone can be linked, or one press would
+    /// hide the menu-bar icon and send answers to a phone that isn't there.
     func nextPreset() {
         let usable = presets.filter { $0.values.balloon || companionAllowed }
         guard !usable.isEmpty else { return }
@@ -472,8 +468,6 @@ final class AppModel: ObservableObject {
 
     private var tasks: [UUID: Task<Void, Never>] = [:]
     private var runOrder: [UUID] = []
-    private var pendingDeltas: [UUID: (cardID: UUID, text: String)] = [:]
-    private var flushTask: Task<Void, Never>?
     private var accessibilityTimer: Timer?
     private var observers: Set<AnyCancellable> = []
 
@@ -512,16 +506,14 @@ final class AppModel: ObservableObject {
         style = AnswerStyle(rawValue: d.string(forKey: "style") ?? "") ?? .standard
         replyLanguage = d.string(forKey: "replyLanguage") ?? "English"
         translateTo = d.string(forKey: "translateTo") ?? AppLanguage.defaultReplyLanguage
-        // Someone who never chose a model gets the server's default (remote config), or the built-in one.
-        let remoteDefaultModel: String? = nil
-        let storedModel = d.string(forKey: "modelID") ?? remoteDefaultModel ?? ModelCatalog.defaultID
+        let storedModel = d.string(forKey: "modelID") ?? ModelCatalog.defaultID
         modelID = ModelCatalog.isOffered(storedModel) ? storedModel : ModelCatalog.defaultID
         let storedOpenAIModel = d.string(forKey: "openAIModelID") ?? OpenAICatalog.defaultID
         openAIModelID = OpenAICatalog.isOffered(storedOpenAIModel) ? storedOpenAIModel : OpenAICatalog.defaultID
         chatGPTModelID = d.string(forKey: "chatGPTModelID") ?? ""
         depth = Depth(rawValue: d.string(forKey: "depth") ?? "") ?? .quick
         fastMode = d.bool(forKey: "fastMode")
-        showOnMac = true                              // no phone to send answers to
+        showOnMac = true                              // answers always open on this Mac
         useMemory = d.bool(forKey: "useMemory")
         if let stored = d.string(forKey: "sendTrigger"), let trigger = SendTrigger(rawValue: stored) {
             sendTrigger = trigger
@@ -546,7 +538,6 @@ final class AppModel: ObservableObject {
         clipboardFallback = d.bool(forKey: "clipboardFallback")
         hideFromCapture = d.bool(forKey: "hideFromCapture")
         sendCopies = d.bool(forKey: "sendCopies")
-        doubleCopy = d.object(forKey: "doubleCopy") as? Bool ?? true
         excludedApps = d.stringArray(forKey: "excludedApps") ?? []
 
         let key = Keychain.get("anthropic-api-key")
@@ -556,7 +547,7 @@ final class AppModel: ObservableObject {
         } else if key != nil {
             engineKind = .apiKey
         } else {
-            // A new Mac with no key starts on the plan where the plan exists: its first screen offers the trial.
+            // A new Mac with nothing saved starts on the first choice; the menu's first screen offers all three.
             engineKind = EngineKind.available.first ?? .apiKey
         }
         // A Mac that never touched the switch is switched on once, the first time it can answer
@@ -598,14 +589,12 @@ final class AppModel: ObservableObject {
         launchAtLogin = LaunchAtLogin.isEnabled
         accessibilityGranted = Accessibility.isGranted
 
-
         // The memory follows the history: rebuilt shortly after cards change.
         memory.rebuild(from: store.cards)
         store.$cards
             .debounce(for: .seconds(0.6), scheduler: RunLoop.main)
             .sink { [weak self] cards in self?.memory.rebuild(from: cards) }
             .store(in: &observers)
-
 
         applyHidingRule()
 
@@ -646,55 +635,44 @@ final class AppModel: ObservableObject {
         refreshWatchers()
         glossLog.info("started: accessibility \(self.accessibilityGranted, privacy: .public), capturing \(self.capturing, privacy: .public), answers from \(self.engineKind.label, privacy: .public) · \(self.answerModelName, privacy: .public)")
         glossLog.info("language: \(Bundle.main.preferredLocalizations.first ?? "?", privacy: .public), right to left: \(MacLayout.direction == .rightToLeft, privacy: .public)")
-
     }
 
-    var macName: String {
-        #if DEBUG
-        if let requested = defaults.string(forKey: "debugMacName") { return requested }
-        #endif
-        return Host.current().localizedName ?? "Mac"
-    }
+    // MARK: - Where answers open
+    //
+    // Answers always open on this Mac in this edition. The checks below are the same ones the
+    // other Glossbeam apps make, where answers can also go to a linked iPhone or iPad, so the
+    // rest of the code reads the same everywhere.
 
-
-    // MARK: - Linking an iPhone or iPad
-
-    /// Whether this Mac may link an iPhone or iPad. This edition has no companion.
+    /// Whether this Mac may link an iPhone or iPad. Never, in this edition.
     var companionAllowed: Bool {
-        return false                                  // the open edition has no companion
+        return false
     }
 
-    /// Where an answer opens: what the reader chose under "Show answers", and
-    /// nothing else. The plan never overrides it.
+    /// Where an answer opens: what the reader chose, and nothing else.
     var answersOnMac: Bool { showOnMac }
 
-    /// A phone-only selection can still be confirmed with the send key, without
-    /// drawing a Send button on the shared Mac or automatically sending the text.
+    /// When a selection is sent, as the reader set it.
     var effectiveSendTrigger: SendTrigger {
         !showOnMac && sendTrigger == .confirm ? .key : sendTrigger
     }
 
-    /// The reader chose an iPhone or iPad, but this Mac may not link one: it never
-    /// had the plan, or the plan ended. Nothing is read, sent or shown until they
-    /// choose again, so a plan that lapses cannot open a balloon on a shared screen.
+    /// Answers set to appear only on a device this Mac cannot link. Never the case in this edition.
     var pausedForCompanion: Bool { !showOnMac && !companionAllowed }
 
     // MARK: - Leaving answers out of screen sharing
 
     /// Whether this Mac may leave its answers out of screen sharing. Always, in this edition.
     var captureHidingAllowed: Bool {
-        // Your own build always may, and so may the open edition, where everything is included.
         return true
     }
 
     /// Whether answers are being left out of screen sharing now: the reader asked
-    /// for it and the plan includes it.
+    /// for it, and this Mac may.
     var hidesFromCapture: Bool { hideFromCapture && captureHidingAllowed }
 
-    /// The reader asked for answers to stay out of screen sharing, but this Mac's
-    /// plan does not include that: it never did, or it ended. Answers are not
-    /// shown in the open instead. Nothing is read, sent or shown until the reader
-    /// chooses again, so a plan that lapses cannot put a balloon in a screen share.
+    /// The reader asked for answers to stay out of screen sharing, and this Mac may not do that.
+    /// Never the case in this edition. Where it can happen, answers are held back rather than
+    /// shown in the open.
     var pausedForHiding: Bool { showOnMac && hideFromCapture && !captureHidingAllowed }
 
     /// Answers are held back for either reason. Each has its own sentence in
@@ -705,10 +683,9 @@ final class AppModel: ObservableObject {
     /// shown here, and they are not being held back to keep them out of a share.
     var mayOpenAnswerWindows: Bool { showOnMac && !pausedForHiding }
 
-    /// Brings the answer surfaces in line with the setting and the plan. A window
-    /// is left out of capture whenever the reader asked for that, with or without
-    /// the plan: a plan that ends pauses answers and closes the ones that are
-    /// open. It never turns a hidden window into one a screen share can see.
+    /// Brings the answer windows in line with the setting. A window is left out of capture
+    /// whenever the reader asked for that. It never turns a hidden window into one a screen
+    /// share can see.
     private func applyHidingRule() {
         if pausedForHiding {
             balloons.closeAll()
@@ -719,15 +696,15 @@ final class AppModel: ObservableObject {
         CapturePrivacy.refresh(hidden: hideFromCapture)
     }
 
-    /// A phone-only mode that requires the send key must also stop automatic clipboard reads.
+    /// Whether "Also answer what I copy" can work now. A mode that keeps answers off this Mac and
+    /// waits for the send key stops automatic clipboard reads too.
     var automaticCopiesAvailable: Bool { !answersPaused && (showOnMac || effectiveSendTrigger != .key) }
 
     /// Pressing an app's Copy is something that app can notice, and so can a web
-    /// page inside it. While answers are kept off this Mac (Silent, Presenting, or
-    /// a mode of the reader's own) Glossbeam never does it, for a selection or for
-    /// the send key: an app that hides its selection is then not read at all.
+    /// page inside it. While answers are kept off this Mac Glossbeam never does it,
+    /// for a selection or for the send key: an app that hides its selection is then
+    /// not read at all.
     var mayPressCopy: Bool { showOnMac }
-
 
     func setAPIKey(_ key: String) {
         let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -747,10 +724,9 @@ final class AppModel: ObservableObject {
         switchOnOnceReady()
     }
 
-
-    /// A new Mac starts switched off. The first time it has a way to answer (a trial or a plan,
-    /// a saved key, a ChatGPT sign-in) it switches itself on once and says so, so the first
-    /// selection works. After that the switch is the person's.
+    /// A new Mac starts switched off. The first time it has a way to answer (a saved key or a
+    /// ChatGPT sign-in) it switches itself on once and says so, so the first selection works.
+    /// After that the switch is the person's.
     func switchOnOnceReady() {
         guard !defaults.bool(forKey: "firstSwitchOnDone"), engineProblem == nil else { return }
         defaults.set(true, forKey: "firstSwitchOnDone")
@@ -795,13 +771,12 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Nothing can answer yet: no plan signed in and no key. The menu then offers the two ways in.
+    /// Nothing can answer yet: no key and no ChatGPT sign-in. The menu then offers the three ways in.
     var needsSetup: Bool {
-        // Nothing to answer with yet: the menu offers the three ways in.
         return !hasAPIKey && !hasOpenAIKey && !chatGPT.isSignedIn
     }
 
-    /// The modes to offer. One that sends answers to a phone is listed only where a phone can be linked, or while it is in use.
+    /// The modes to offer. One that keeps answers off this Mac is listed only where a phone can be linked, or while it is in use.
     var shownPresets: [Preset] {
         presets.filter { $0.values.balloon || companionAllowed || $0.id == currentPreset?.id }
     }
@@ -817,12 +792,10 @@ final class AppModel: ObservableObject {
         }
     }
 
-
     /// How a selection is sent with a key, as the end of "Select, then …".
     var sendAction: String {
         return sendKey.action
     }
-
 
     /// ↓ and ↑ scroll the answer, ← and → move between answers, each with the chosen modifiers.
     private func registerScrollKeys() {
@@ -863,7 +836,7 @@ final class AppModel: ObservableObject {
         glossLog.info("new chat asked for")
     }
 
-    /// Moves the answer wherever it is showing: on linked companions, and in the balloon on this Mac.
+    /// Moves the answer wherever it is showing: in the balloon on this Mac (and on linked companions).
     func nudge(_ nudge: Nudge) {
         balloons.scroll(nudge)
     }
@@ -1122,8 +1095,7 @@ final class AppModel: ObservableObject {
         let forceMotion = forceMotion && animationsAvailable
         // Paused: there is nowhere the reader allowed an answer to appear.
         guard !answersPaused else { return }
-        // Answers to questions typed on the companion stay on the companion.
-        let showBalloon = answersOnMac && source.kind != .phone
+        let showBalloon = answersOnMac
         // One chat for many selections: this one joins the chat in progress.
         if !chatPerSelection, !source.isTyped, snippet.count <= Self.maxSelection,
            let chatID = currentChatID, let chat = store.card(chatID), chat.turns.count < Self.maxChatTurns {
@@ -1196,7 +1168,7 @@ final class AppModel: ObservableObject {
         // What was marked before that this selection relates to: one line each.
         var notes: [String] = []
         // Whether the latest message is the person's own typed words: a question typed
-        // on the companion or the Mac, or a follow-up. Passes over a selection are not.
+        // to Glossbeam, or a follow-up. Passes over a selection are not.
         let typed = turn.marked != true && (turn.question != nil || (index == 0 && card.source.isTyped))
         // The text this turn is about: the card's own, or what was marked later in a shared chat.
         let subject = turn.marked == true ? (turn.question ?? card.snippet) : card.snippet
@@ -1259,7 +1231,6 @@ final class AppModel: ObservableObject {
 
     /// Tidies the end of the answer and files the card under its topics.
     private func file(cardID: UUID, turnID: UUID, under topics: [String]) {
-        flushDeltas()
         store.updateTurn(card: cardID, turn: turnID) { turn in
             while let last = turn.answer.last, last.isWhitespace { turn.answer.removeLast() }
         }
@@ -1345,14 +1316,11 @@ final class AppModel: ObservableObject {
         let words = turn.answer.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !words.isEmpty else { return }
 
-        let request = EngineRequest(
-            system: Prompts.motionSystem,
-            messages: [EngineMessage(role: "user",
-                                     text: Prompts.motionRequest(card: card, question: turn.question, explanation: words))],
-            model: model, effort: effort, fast: fast, kind: "animation")
+        let messages = [EngineMessage(role: "user",
+                                      text: Prompts.motionRequest(card: card, question: turn.question, explanation: words))]
+        let request = EngineRequest(system: Prompts.motionSystem, messages: messages, model: model, effort: effort, fast: fast)
 
         func restoreWords(note: String?) {
-            flushDeltas()
             let restore: (inout Turn) -> Void = {
                 $0.answer = words
                 if let note { $0.error = note }
@@ -1377,7 +1345,6 @@ final class AppModel: ObservableObject {
                 restoreWords(note: nil)
                 return
             }
-            flushDeltas()
             let drawn = store.card(cardID)?.turns.first(where: { $0.id == turnID })?.answer ?? words
             let extra = String(drawn.dropFirst(words.count)).trimmingCharacters(in: .whitespacesAndNewlines)
             if extra.contains("```motion") { return }
@@ -1412,10 +1379,7 @@ final class AppModel: ObservableObject {
                 $0.answer += text
                 $0.state = .streaming
             }
-            pendingDeltas[turnID, default: (cardID, "")].text += text
-            scheduleFlush()
         case .reset:
-            pendingDeltas[turnID] = nil
             let reset: (inout Turn) -> Void = { $0.answer = ""; $0.state = .waiting }
             store.updateTurn(card: cardID, turn: turnID, reset)
         case .model(let model):
@@ -1425,34 +1389,13 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Deltas arrive a few characters at a time; batch them so the phone gets
-    /// about 25 updates a second instead of hundreds.
-    private func scheduleFlush() {
-        guard flushTask == nil else { return }
-        flushTask = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(40))
-            self?.flushTask = nil
-            self?.flushDeltas()
-        }
-    }
-
-    private func flushDeltas() {
-        let batch = pendingDeltas
-        pendingDeltas = [:]
-        for (turnID, entry) in batch where !entry.text.isEmpty {
-        }
-    }
-
     private func finish(_ cardID: UUID, _ turnID: UUID, state: TurnState, error: String?) {
         tasks[turnID] = nil
-        pendingDeltas[turnID] = nil
         let finished = store.updateTurn(card: cardID, turn: turnID) {
             $0.state = state
             if let error { $0.error = error }
             $0.finishedAt = Date()
         }
-        // The full turn goes out at the end, so a phone that missed a delta
-        // still ends up with the exact answer.
         if let finished {
             glossLog.info("answer \(state.rawValue, privacy: .public) after \(Date().timeIntervalSince(finished.startedAt), format: .fixed(precision: 1), privacy: .public)s, \(finished.answer.count, privacy: .public) characters\(finished.error.map { " (\($0))" } ?? "", privacy: .public)")
         }
@@ -1465,7 +1408,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// A typed follow-up, from a balloon or from the phone.
+    /// A typed follow-up to an answer.
     func followUp(cardID: UUID, text: String) {
         let question = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty else { return }
@@ -1473,7 +1416,6 @@ final class AppModel: ObservableObject {
         addTurn(to: cardID, question: question, mode: lastMode, motion: motionOn, forceMotion: false)
     }
 
-    /// Another pass over the same selection, in a mode or as an animation.
     /// Try again on a failed answer: the same pass again, with the question that was typed, not
     /// a fresh explanation of the selection.
     func retry(cardID: UUID, turnID: UUID) {
@@ -1481,13 +1423,14 @@ final class AppModel: ObservableObject {
         addTurn(to: cardID, question: failed.question, mode: failed.mode, motion: motionOn, forceMotion: false)
     }
 
+    /// Another pass over the same selection, in a mode or as an animation.
     func rerun(cardID: UUID, mode: GlossMode, animate: Bool) {
-        // An older phone may still ask for an animation the Mac cannot draw: it gets the plain pass.
+        // An animation the chosen provider cannot draw gets the plain pass instead.
         let animate = animate && animationsAvailable
         addTurn(to: cardID, question: nil, mode: mode, motion: motionOn || animate, forceMotion: animate)
     }
 
-    /// Removes cards everywhere: history, open balloons, linked phones.
+    /// Removes cards from the history and from any balloon showing them.
     func delete(cardIDs ids: [UUID]) {
         if let chat = currentChatID, ids.contains(chat) { currentChatID = nil }
         for id in ids { stop(cardID: id) }
@@ -1497,12 +1440,7 @@ final class AppModel: ObservableObject {
 
     func clearHistory() {
         balloons.closeAll()
-        let ids = store.cards.map(\.id)
         tasks.values.forEach { $0.cancel() }
         store.removeAll()
     }
-
-
-    // MARK: - Debug
-
 }

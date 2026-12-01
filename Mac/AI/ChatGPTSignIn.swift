@@ -11,7 +11,6 @@ import Security
 ///
 /// This file holds the parts that are plain values in, plain values out, so they can be checked
 /// without a browser or a network: `Scripts/qa-openai-engine/run.sh`. `ChatGPTAccount` does the rest.
-/// The official app leaves all of it out.
 enum ChatGPTSignIn {
     static let authorizeEndpoint = "https://auth.openai.com/api/accounts/authorize"
     static let tokenEndpoint = URL(string: "https://auth.openai.com/api/accounts/oauth/token")!

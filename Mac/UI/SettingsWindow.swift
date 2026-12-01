@@ -6,8 +6,8 @@ enum SettingsTab: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    /// The tabs on show, in order. What is read and where (once "Capture" and "Apps") is one tab, "Reading";
-    /// the companion's tab appears where a phone can be linked, or while it is the one open.
+    /// The tabs on show, in order. What is read and where (once "Capture" and "Apps") is one tab, "Reading".
+    /// The same six whatever is passed: the arguments decide a companion tab, which this edition does not have.
     static func shown(companion: Bool, selected: SettingsTab) -> [SettingsTab] {
         [.answers, .capture, .display, .memory, .modes, .general]
     }
@@ -42,7 +42,7 @@ final class SettingsState: ObservableObject {
     @Published var tab: SettingsTab = .answers
 }
 
-/// The settings window: six tabs, one or two screenfuls each (seven where an iPhone or iPad can be linked).
+/// The settings window: six tabs, one or two screenfuls each.
 @MainActor
 final class SettingsWindowController {
     static let shared = SettingsWindowController()
@@ -317,7 +317,7 @@ private struct ChatGPTPlanBlock: View {
                     .foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Text("Answers use your ChatGPT Plus or Pro plan. Your text goes straight to OpenAI, and Glossbeam charges nothing for it.")
+            Text("Answers use your ChatGPT Go, Plus, Pro or Business plan. Your text goes straight to OpenAI, and Glossbeam charges nothing for it.")
                 .font(.system(size: 11.5))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -341,9 +341,39 @@ private struct AnswersTab: View {
     @State private var keyDraft = ""
     @State private var openAIKeyDraft = ""
 
-    /// Under Model: what the choice costs, where it costs the plan's credits.
-    private var modelHint: LocalizedStringKey? {
-        return nil
+    /// Where "Setup help" leads: the README of the repository this copy was built from, as
+    /// GlossbeamHelpURL in project.yml names it. Without one there is no link.
+    private static let setupHelpURL = (Bundle.main.object(forInfoDictionaryKey: "GlossbeamHelpURL") as? String)
+        .flatMap { $0.isEmpty ? nil : URL(string: $0) }
+
+    /// The models the chosen way of answering offers.
+    @ViewBuilder private var modelPicker: some View {
+        if model.engineKind == .openAIKey {
+            Picker("", selection: $model.openAIModelID) {
+                ForEach(OpenAICatalog.all) { Text("\($0.name) · \($0.note)").tag($0.id) }
+            }
+            .labelsHidden()
+            .fixedSize()
+        } else if model.engineKind == .chatGPTPlan {
+            if model.chatGPT.models.isEmpty {
+                Text("Sign in to see the models your plan offers.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+            } else {
+                // The plan decides what is on offer, so the list is OpenAI's, in its order.
+                Picker("", selection: $model.chatGPTModelID) {
+                    ForEach(model.chatGPT.models) { Text(verbatim: $0.name).tag($0.id) }
+                }
+                .labelsHidden()
+                .fixedSize()
+            }
+        } else {
+            Picker("", selection: $model.modelID) {
+                ForEach(ModelCatalog.all) { Text("\($0.name) · \($0.note)").tag($0.id) }
+            }
+            .labelsHidden()
+            .fixedSize()
+        }
     }
 
     var body: some View {
@@ -400,38 +430,14 @@ private struct AnswersTab: View {
             case .chatGPTPlan:
                 ChatGPTPlanBlock(account: model.chatGPT)
             }
+            if let help = Self.setupHelpURL {
+                Link("Setup help", destination: help)
+                    .font(.system(size: 11.5))
+            }
         }
 
-
         SettingsGroup("The answer") {
-            Row("Model", symbol: "cpu", hint: modelHint) {
-                if model.engineKind == .openAIKey {
-                    Picker("", selection: $model.openAIModelID) {
-                        ForEach(OpenAICatalog.all) { Text("\($0.name) · \($0.note)").tag($0.id) }
-                    }
-                    .labelsHidden()
-                    .fixedSize()
-                } else if model.engineKind == .chatGPTPlan {
-                    if model.chatGPT.models.isEmpty {
-                        Text("Sign in to see the models your plan offers.")
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
-                    } else {
-                        // The plan decides what is on offer, so the list is OpenAI's, in its order.
-                        Picker("", selection: $model.chatGPTModelID) {
-                            ForEach(model.chatGPT.models) { Text(verbatim: $0.name).tag($0.id) }
-                        }
-                        .labelsHidden()
-                        .fixedSize()
-                    }
-                } else {
-                    Picker("", selection: $model.modelID) {
-                        ForEach(ModelCatalog.all) { Text("\($0.name) · \($0.note)").tag($0.id) }
-                    }
-                    .labelsHidden()
-                    .fixedSize()
-                }
-            }
+            Row("Model", symbol: "cpu") { modelPicker }
             Row("Depth", symbol: "speedometer", hint: "Quick answers start soonest. Deep thinks longer first.") {
                 Picker("", selection: $model.depth) {
                     ForEach(AppModel.Depth.allCases) { Text($0.title).tag($0) }
@@ -616,7 +622,6 @@ private func artBar(_ width: CGFloat, _ color: Color, height: CGFloat = 6) -> so
     RoundedRectangle(cornerRadius: height / 2).fill(color).frame(width: width, height: height)
 }
 
-
 /// What you see beside what a screen share gets. With the setting on, the balloon is missing
 /// from the second screen. It plays as a short loop: the line is marked, the answer opens.
 /// With Reduce Motion it stays still on the finished picture.
@@ -716,26 +721,10 @@ private struct ShareNote: View {
     }
 }
 
-
 private struct DisplayTab: View {
     @ObservedObject var model: AppModel
 
-    private var hidingPlanHint: LocalizedStringKey? {
-        return nil
-    }
-
-    /// The reader's choice. Turning it on needs a plan that includes it; turning it off never does.
-    private var hidingChoice: Binding<Bool> {
-        Binding(get: { model.hideFromCapture },
-                set: { wanted in
-                    if !wanted || model.captureHidingAllowed { model.hideFromCapture = wanted }
-                })
-    }
-
     var body: some View {
-        // Where answers appear: beside the selection, or on a linked iPhone or iPad. The open edition
-        // has no companion, so answers always open beside the selection and there is nothing to choose.
-
         SettingsGroup("Sharing your screen", footnote: "Ask macOS to leave answer windows out of captures. Some screen-sharing and recording apps may still show them.") {
             HStack(alignment: .center, spacing: 18) {
                 ShareArt(hidden: model.hidesFromCapture)
@@ -745,10 +734,8 @@ private struct DisplayTab: View {
                     ShareNote(symbol: "macwindow.on.rectangle", text: "Other apps can still tell that a Glossbeam window is open.")
                 }
             }
-            Row("Leave answers out of screen sharing", symbol: "eye.slash", hint: hidingPlanHint) {
-                Switch(isOn: hidingChoice)
-                    // It can always be turned off.
-                    .disabled(!model.captureHidingAllowed && !model.hideFromCapture)
+            Row("Leave answers out of screen sharing", symbol: "eye.slash") {
+                Switch(isOn: $model.hideFromCapture)
             }
         }
 
@@ -805,12 +792,11 @@ private struct DisplayTab: View {
 
     }
 
-    /// What the scroll keys do. ← and → only mean something on a linked iPhone or iPad.
+    /// What the scroll keys do.
     private var scrollHint: String {
         guard let keys = model.scrollKeys.label else { return L("No keys scroll the answer.") }
         return L("\(keys)↓ and \(keys)↑ scroll the answer in the balloon; hold to keep going.")
     }
-
 }
 
 // MARK: Memory
@@ -881,7 +867,6 @@ private struct MemoryTab: View {
         }
     }
 
-    /// The ask box on a phone is one more place to type, where a phone can be linked.
     private var toldFootnote: LocalizedStringKey {
         return "Type to Glossbeam to say what you are working on and how you want answers: \"I'm solving practice problems. Give me the solution in Python with comments.\" It keeps to that for everything you select until you tell it otherwise (\"use Java instead\", \"I'm done with that\"). Type with ⌃⌥T or in the menu bar. Text you select can never add a note."
     }
@@ -899,7 +884,6 @@ private struct CaptureTab: View {
         chats
         strays
     }
-
 
     @ViewBuilder private var sending: some View {
         SettingsGroup("Sending") {
@@ -1007,9 +991,6 @@ private struct AppsTab: View {
     }
 }
 
-// MARK: Companion
-
-
 // MARK: General
 
 private struct GeneralTab: View {
@@ -1057,7 +1038,8 @@ private struct GeneralTab: View {
         }
 
         VStack(alignment: .leading, spacing: 4) {
-            // The same name as the official app, so the edition is said here, where people look when they write in.
+            // The app downloaded from glossbeam.com has the same name, so the edition is said here, where
+            // people look when they write in.
             Text("Glossbeam \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""), open edition")
             Text(shortcuts)
         }
@@ -1076,6 +1058,3 @@ private struct GeneralTab: View {
         return parts.joined(separator: "   ·   ")
     }
 }
-
-
-/// Sign-in and what is left, for the Glossbeam subscription.

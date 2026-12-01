@@ -25,6 +25,7 @@ struct BalloonView: View {
         return memory.connections(for: card, in: store.cards, limit: 9).count
     }
     private var isWindow: Bool { state.mode == .window }
+    /// A reading window grows to the full height; a balloon stops at a scroll height.
     private var fullReadingHeight: Bool {
         return isWindow
     }

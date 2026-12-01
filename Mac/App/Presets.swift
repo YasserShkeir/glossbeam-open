@@ -35,8 +35,7 @@ struct Preset: Codable, Identifiable, Equatable {
     /// A built-in mode whose settings the person has replaced with their own.
     var isChanged: Bool { original.map { $0.values != values } ?? false }
 
-    /// The modes as they ship, in menu order. Silent and Presenting send answers to a phone, so the
-    /// open edition, which links none, leaves them out.
+    /// The modes as they ship, in menu order.
     static let builtIn: [Preset] = {
         var modes = [
             Preset(id: "balloon", name: "Balloon", symbol: "text.bubble",

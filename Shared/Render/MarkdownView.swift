@@ -48,8 +48,8 @@ private struct BlockView: View {
                     .textSelection(.enabled)
             }
 
-        case .code(let language, let code, let isOpen):
-            CodeBlockView(language: language, code: code, isOpen: isOpen)
+        case .code(let language, let code, _):
+            CodeBlockView(language: language, code: code)
 
         case .motion(let html, let isOpen):
             MotionBlock(html: html, isOpen: isOpen)

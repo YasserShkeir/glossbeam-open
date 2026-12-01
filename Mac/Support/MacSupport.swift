@@ -19,12 +19,7 @@ extension View {
     }
 }
 
-// The pairing code and the address shown to an iPhone or iPad. The open edition links none.
-
-/// How text reaches Glossbeam. The download reads the selection in other apps
-/// through Accessibility. The Mac App Store edition runs in the App Sandbox,
-/// where that is not available to any app, so it is handed the text instead:
-/// by the Services menu, or by a copy.
+/// How text reaches Glossbeam: it reads the selection in other apps through Accessibility.
 enum CaptureRoute {
     static let readsSelections = true
 }

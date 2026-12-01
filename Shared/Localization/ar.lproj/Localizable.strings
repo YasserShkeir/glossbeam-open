@@ -1,4 +1,6 @@
-/* Glossbeam, ar: each English sentence the app shows, and its translation. Correct a translation here; CONTRIBUTING.md says how changes are taken. */
+/* Glossbeam, ar: each English sentence the app shows, and its translation.
+   In this repository this file is the source. Correct a translation here and send it as a pull
+   request; CONTRIBUTING.md says how a change is carried into the next release. */
 
 "%@ (changed)" = "%@ (معدّل)";
 "%@ may receive excerpts from up to three earlier selections, their source app names and answer summaries, and topic names from your history." = "قد يتلقى %@ مقتطفات من ثلاثة تحديدات سابقة على الأكثر، مع أسماء تطبيقاتها وملخصات إجاباتها، وأسماء موضوعات من سجلك.";
@@ -42,7 +44,7 @@
 "Answers come from %@." = "المُجيب: %@.";
 "Answers in Glossbeam now count towards your ChatGPT plan's usage. You can see that usage, and set a limit for Glossbeam, in ChatGPT's settings." = "الإجابات في Glossbeam تُحتسب الآن ضمن استخدام خطتك في ChatGPT. يمكنك رؤية هذا الاستخدام وتحديد حدّ لـ Glossbeam من إعدادات ChatGPT.";
 "Answers questions, explains everything else" = "يجيب عن الأسئلة ويشرح ما عداها";
-"Answers use your ChatGPT Plus or Pro plan. Your text goes straight to OpenAI, and Glossbeam charges nothing for it." = "تستخدم الإجابات خطة ChatGPT Plus أو Pro الخاصة بك. يذهب نصك مباشرة إلى OpenAI، ولا يتقاضى Glossbeam شيئًا مقابل ذلك.";
+"Answers use your ChatGPT Go, Plus, Pro or Business plan. Your text goes straight to OpenAI, and Glossbeam charges nothing for it." = "تستخدم الإجابات خطة ChatGPT الخاصة بك (Go أو Plus أو Pro أو Business). يذهب نصك مباشرة إلى OpenAI، ولا يتقاضى Glossbeam شيئًا مقابل ذلك.";
 "Answers with no topics yet: %@. File them sends %@ excerpts and answer summaries from up to 30 earlier answers per request." = "إجابات بلا موضوعات بعد: %@. عند اختيار «تصنيفها»، تُرسل إلى %@ مقتطفات وملخصات من الإجابات السابقة، حتى 30 إجابة في الطلب الواحد.";
 "Answers: %@ · Topics: %@" = "الإجابات: %@ · الموضوعات: %@";
 "Anthropic's service had a problem (error %lld). Try again in a minute." = "واجهت خدمة Anthropic مشكلة (الخطأ %lld). حاول مجددًا بعد دقيقة.";
@@ -235,6 +237,7 @@
 "Sends whatever is selected, in any mode. A double-tap is two quick taps of that key on its own." = "يرسل ما هو محدّد، في أي وضع. الضغط مرتين يعني ضغطتين سريعتين على ذلك المفتاح وحده.";
 "Set things up the way you like in the other tabs, then save them here under a name. Model, languages, keys and the app lists are not part of a mode." = "اضبط الأمور كما تحب في علامات التبويب الأخرى، ثم احفظها هنا باسم. النموذج واللغات والمفاتيح وقوائم التطبيقات ليست جزءًا من الوضع.";
 "Settings" = "الإعدادات";
+"Setup help" = "مساعدة الإعداد";
 "Sharing your screen" = "عند مشاركة شاشتك";
 "Short plain sentences, one idea per line, generous spacing, and the point repeated at the end." = "جمل قصيرة بسيطة، فكرة واحدة في كل سطر، ومسافات واسعة، مع تكرار الخلاصة في النهاية.";
 "Show Glossbeam in the menu bar" = "إظهار Glossbeam في شريط القوائم";

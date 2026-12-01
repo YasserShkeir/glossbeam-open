@@ -1,4 +1,6 @@
-/* Glossbeam, de: each English sentence the app shows, and its translation. Correct a translation here; CONTRIBUTING.md says how changes are taken. */
+/* Glossbeam, de: each English sentence the app shows, and its translation.
+   In this repository this file is the source. Correct a translation here and send it as a pull
+   request; CONTRIBUTING.md says how a change is carried into the next release. */
 
 "%@ (changed)" = "%@ (geändert)";
 "%@ may receive excerpts from up to three earlier selections, their source app names and answer summaries, and topic names from your history." = "%@ kann Auszüge aus bis zu drei früheren Auswahlen, die Namen der jeweiligen Apps, Zusammenfassungen der Antworten und Themennamen aus deinem Verlauf erhalten.";
@@ -42,7 +44,7 @@
 "Answers come from %@." = "Es antwortet %@.";
 "Answers in Glossbeam now count towards your ChatGPT plan's usage. You can see that usage, and set a limit for Glossbeam, in ChatGPT's settings." = "Antworten in Glossbeam zählen jetzt zur Nutzung deines ChatGPT-Plans. Du kannst diese Nutzung in den ChatGPT-Einstellungen sehen und dort ein Limit für Glossbeam festlegen.";
 "Answers questions, explains everything else" = "Beantwortet Fragen, erklärt alles andere";
-"Answers use your ChatGPT Plus or Pro plan. Your text goes straight to OpenAI, and Glossbeam charges nothing for it." = "Antworten nutzen deinen ChatGPT-Plus- oder -Pro-Plan. Dein Text geht direkt an OpenAI, und Glossbeam berechnet dafür nichts.";
+"Answers use your ChatGPT Go, Plus, Pro or Business plan. Your text goes straight to OpenAI, and Glossbeam charges nothing for it." = "Antworten nutzen deinen ChatGPT-Plan (Go, Plus, Pro oder Business). Dein Text geht direkt an OpenAI, und Glossbeam berechnet dafür nichts.";
 "Answers with no topics yet: %@. File them sends %@ excerpts and answer summaries from up to 30 earlier answers per request." = "Antworten ohne Themen: %@. „Einordnen“ sendet %@ pro Anfrage Auszüge und Zusammenfassungen von bis zu 30 früheren Antworten.";
 "Answers: %@ · Topics: %@" = "Antworten: %@ · Themen: %@";
 "Anthropic's service had a problem (error %lld). Try again in a minute." = "Der Dienst von Anthropic hatte ein Problem (Fehler %lld). Versuch es in einer Minute noch einmal.";
@@ -53,7 +55,7 @@
 "Arabic" = "Arabisch";
 "Ask a follow-up…" = "Anschlussfrage stellen …";
 "Ask macOS to leave answer windows out of captures. Some screen-sharing and recording apps may still show them." = "Bitte macOS, Antwortfenster bei Aufnahmen auszublenden. Einige Apps für Bildschirmfreigaben und Aufnahmen können sie weiterhin anzeigen.";
-"Ask, or tell Glossbeam what you're working on…" = "Frag Glossbeam oder sag, woran du arbeitest…";
+"Ask, or tell Glossbeam what you're working on…" = "Frag Glossbeam oder sag, woran du arbeitest …";
 "Auto" = "Auto";
 "Balanced" = "Ausgewogen";
 "Balanced depth" = "Tiefe: Ausgewogen";
@@ -235,6 +237,7 @@
 "Sends whatever is selected, in any mode. A double-tap is two quick taps of that key on its own." = "Sendet die aktuelle Auswahl, in jedem Modus. Zweimal drücken heißt: die Taste allein zweimal schnell hintereinander drücken.";
 "Set things up the way you like in the other tabs, then save them here under a name. Model, languages, keys and the app lists are not part of a mode." = "Richte in den anderen Tabs alles nach Wunsch ein und sichere es dann hier unter einem Namen. Modell, Sprachen, Tasten und die App-Listen gehören nicht zu einem Modus.";
 "Settings" = "Einstellungen";
+"Setup help" = "Hilfe zur Einrichtung";
 "Sharing your screen" = "Wenn du deinen Bildschirm teilst";
 "Short plain sentences, one idea per line, generous spacing, and the point repeated at the end." = "Kurze, einfache Sätze, eine Idee pro Zeile, großzügige Abstände und am Ende noch einmal der Kernpunkt.";
 "Show Glossbeam in the menu bar" = "Glossbeam in der Menüleiste anzeigen";
@@ -323,7 +326,7 @@
 "Using ChatGPT plan" = "ChatGPT-Plan wird genutzt";
 "Wait before sending" = "Vor dem Senden warten";
 "Waiting for Accessibility access" = "Warten auf Bedienungshilfen-Zugriff";
-"Waiting for you to finish in the browser…" = "Warte, bis du im Browser fertig bist…";
+"Waiting for you to finish in the browser…" = "Warte, bis du im Browser fertig bist …";
 "What it means and why it matters" = "Was es bedeutet und warum es wichtig ist";
 "What you have told Glossbeam" = "Was du Glossbeam gesagt hast";
 "When I click elsewhere" = "Wenn ich daneben klicke";
